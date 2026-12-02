@@ -47,7 +47,7 @@ type Supervisor struct {
 // Option configures a Supervisor.
 type Option func(*Supervisor)
 
-// WithPortLister replaces the scan of the system's serial ports, unless list is nil.
+// WithPortLister replaces the scan of the system's serial ports. A nil lister is ignored.
 func WithPortLister(list func() ([]string, error)) Option {
 	return func(s *Supervisor) {
 		if list != nil {
@@ -66,10 +66,12 @@ func WithRetryInterval(d time.Duration) Option {
 	}
 }
 
-// WithOnChange calls onChange whenever a port opens or closes, with whether one is open.
+// WithOnChange calls onChange whenever a port opens or closes, with whether one is open. A nil callback is ignored.
 func WithOnChange(onChange func(connected bool)) Option {
 	return func(s *Supervisor) {
-		s.onChange = onChange
+		if onChange != nil {
+			s.onChange = onChange
+		}
 	}
 }
 

@@ -1,6 +1,6 @@
 import type { RouteLocationNormalizedLoaded, RouteRecordRaw } from 'vue-router';
-import AdminLayout from '@/layouts/AdminLayout.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import AuthLayout from '@/layouts/AuthLayout.vue';
 
 declare module 'vue-router' {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- augmentation merges into the interface of the library
@@ -21,7 +21,7 @@ declare module 'vue-router' {
 export const routes: RouteRecordRaw[] = [
   {
     path: '/login',
-    component: AppLayout,
+    component: AuthLayout,
     children: [
       {
         path: '',
@@ -36,7 +36,7 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    component: AdminLayout,
+    component: AppLayout,
     children: [
       {
         path: '',

@@ -103,6 +103,10 @@ func TestSchema_ReadByHeader(t *testing.T) {
 		assert.Equal(t, []Row[testItem]{
 			{
 				Line: 2,
+				Values: []string{
+					name,
+					"2",
+				},
 				Value: &testItem{
 					Name:  name,
 					Count: 2,
@@ -227,6 +231,12 @@ func TestImport_Rows(t *testing.T) {
 		assert.Equal(t, []Row[testItem]{
 			{
 				Line: 2,
+				Values: []string{
+					name,
+					"S",
+					"4",
+					"yes",
+				},
 				Value: &testItem{
 					Name:   name,
 					Count:  4,

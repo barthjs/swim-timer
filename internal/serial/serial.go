@@ -24,6 +24,13 @@ const (
 	driverTCP    driver = "tcp"
 )
 
+// ErrUnsupported is returned when a feature is not available on the current platform.
+var ErrUnsupported = errors.New("serial: not supported on this platform")
+
+// tcpDialTimeout bounds the connection to a serial-over-IP bridge, so an unreachable bridge is retried soon
+// and a shutdown does not wait for the timeout of the operating system.
+const tcpDialTimeout = 5 * time.Second
+
 // Parity is the parity setting of a serial port.
 type Parity string
 
@@ -42,15 +49,6 @@ const (
 	StopBitsOne          StopBits = "1"
 	StopBitsOnePointFive StopBits = "1.5"
 	StopBitsTwo          StopBits = "2"
-)
-
-// tcpDialTimeout bounds the connection to a serial-over-IP bridge, so an unreachable bridge is retried soon
-// and a shutdown does not wait for the timeout of the operating system.
-const tcpDialTimeout = 5 * time.Second
-
-var (
-	// ErrUnsupported is returned when a feature is not available on the current platform.
-	ErrUnsupported = errors.New("serial: not supported on this platform")
 )
 
 // Mode holds the line settings of a local serial port.

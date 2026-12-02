@@ -11,10 +11,12 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-// Row is a target read from a row of a file, with the line the row starts on.
+// Row is a target read from a row of a file, with the line the row starts on and its values as they stand in the file,
+// so a row that a later check rejects can still be written to a file of its own.
 type Row[T any] struct {
-	Line  int
-	Value *T
+	Line   int
+	Values []string
+	Value  *T
 }
 
 // Import reads the rows of a file into targets of a schema.
@@ -226,8 +228,9 @@ func (i *Import[T]) read(ctx context.Context, raw RawRow) (Row[T], error) {
 	}
 
 	return Row[T]{
-		Line:  raw.Line,
-		Value: target,
+		Line:   raw.Line,
+		Values: raw.Values,
+		Value:  target,
 	}, nil
 }
 

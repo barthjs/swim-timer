@@ -31,9 +31,8 @@ type infra struct {
 	Updater  service.Updater
 }
 
-// newInfra builds the infrastructure of the application from what Deps does not pass in
-// and registers what it opens with the closers of the application.
-func (a *App) newInfra(logger zerolog.Logger, cfg config.Config, deps Deps) (infra, error) {
+// newInfra builds the infrastructure of the application from what Deps does not pass in.
+func newInfra(logger zerolog.Logger, cfg config.Config, deps Deps) (infra, error) {
 	in := infra{
 		Storage: deps.Storage,
 		Updater: deps.Updater,
@@ -50,14 +49,12 @@ func (a *App) newInfra(logger zerolog.Logger, cfg config.Config, deps Deps) (inf
 		return infra{}, fmt.Errorf("initializing rate limiter: %w", err)
 	}
 
-	if in.Session, err = session.New(sessionCookieName, cfg.Server.SSLEnabled); err != nil {
+	if in.Session, err = session.New(session.Options{
+		CookieName:   sessionCookieName,
+		SecureCookie: cfg.Server.SSLEnabled,
+	}); err != nil {
 		return infra{}, fmt.Errorf("initializing session manager: %w", err)
 	}
-	sessions := in.Session
-	a.closers = append(a.closers, closerFunc(func() error {
-		session.StopCleanup(sessions)
-		return nil
-	}))
 
 	in.Recorder = newRecorder(logger, cfg, deps.Version)
 

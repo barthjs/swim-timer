@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
 	"github.com/rs/zerolog"
 
 	"github.com/barthjs/swim-timer/internal/api"
@@ -26,13 +27,18 @@ import (
 	"github.com/barthjs/swim-timer/internal/ratelimiter"
 	"github.com/barthjs/swim-timer/internal/serial"
 	"github.com/barthjs/swim-timer/internal/service"
+	"github.com/barthjs/swim-timer/internal/session"
 	"github.com/barthjs/swim-timer/internal/store"
 	"github.com/barthjs/swim-timer/internal/webhook"
 	"github.com/barthjs/swim-timer/internal/ws"
 )
 
-// rateLimitCleanupInterval is how often expired rate limit entries are removed.
-const rateLimitCleanupInterval = 15 * time.Minute
+const (
+	// rateLimitCleanupInterval is how often expired rate limit entries are removed.
+	rateLimitCleanupInterval = 15 * time.Minute
+	// sessionCleanupInterval is how often expired sessions are removed.
+	sessionCleanupInterval = 15 * time.Minute
+)
 
 // Deps holds what New cannot derive from the configuration, where a zero field selects the production default.
 type Deps struct {
@@ -64,6 +70,7 @@ type App struct {
 	timing      *service.TimingService
 	webhooks    *service.WebhookService
 	rateLimiter ratelimiter.Limiter
+	session     *scs.SessionManager
 
 	// simulate replays simulated frames into the virtual port, nil without the simulator.
 	simulate func(ctx context.Context)
@@ -86,11 +93,12 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 		}
 	}()
 
-	in, err := a.newInfra(logger, cfg, deps)
+	in, err := newInfra(logger, cfg, deps)
 	if err != nil {
 		return nil, err
 	}
 	a.rateLimiter = in.RateLimiter
+	a.session = in.Session
 
 	stores := NewStores(ctx, logger, in.Storage)
 	meetStore := stores.Meet
@@ -165,8 +173,8 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 			FilePath: deps.ConfigFilePath,
 			Sources:  deps.ConfigSources,
 		}),
-		PresetService:      service.NewPresetService(logger, a.hub, presetStore),
 		MeetService:        meetService,
+		PresetService:      service.NewPresetService(logger, a.hub, presetStore),
 		RecordBreakService: recordBreakService,
 		RecordTableService: service.NewRecordTableService(stores.RecordTable, meetStore),
 		RecordingService:   service.NewRecordingService(recordingOptions(cfg.Timing), in.Recorder, recordingStore),
@@ -194,7 +202,12 @@ func (a *App) Start(ctx context.Context) {
 	if a.simulate != nil {
 		a.background.Go(func() { a.simulate(ctx) })
 	}
-	a.background.Go(func() { ratelimiter.RunCleanup(ctx, a.rateLimiter, rateLimitCleanupInterval) })
+	if limiter, ok := a.rateLimiter.(ratelimiter.Prunable); ok {
+		a.background.Go(func() { runCleanup(ctx, a.logger, "ratelimit", rateLimitCleanupInterval, limiter) })
+	}
+	if prunable, ok := a.session.Store.(session.Prunable); ok {
+		a.background.Go(func() { runCleanup(ctx, a.logger, "session", sessionCleanupInterval, prunable) })
+	}
 }
 
 // Close waits for the background work to end, the work of Start and the work requests started,

@@ -1,15 +1,15 @@
 import type { RouteRecordRaw } from 'vue-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import AdminLayout from '@/layouts/AdminLayout.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
 import de from '@/locales/de.json';
 import en from '@/locales/en.json';
 import { routes } from '@/router/routes';
 
-vi.mock('@/layouts/AdminLayout.vue', () => ({
+vi.mock('@/layouts/AppLayout.vue', () => ({
   default: {},
 }));
-vi.mock('@/layouts/AppLayout.vue', () => ({
+vi.mock('@/layouts/AuthLayout.vue', () => ({
   default: {},
 }));
 
@@ -49,7 +49,7 @@ describe('routes', () => {
   it.each(['dashboard', 'meet', 'meetData', 'records', 'editor', 'config'])(
     'shows %s in the admin layout',
     (name) => {
-      const layout = routes.find((record) => record.component === AdminLayout);
+      const layout = routes.find((record) => record.component === AppLayout);
 
       expect(layout?.children?.some((child) => child.name === name)).toBe(true);
     },
