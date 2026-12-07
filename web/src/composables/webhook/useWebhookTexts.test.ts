@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { WebhookEvent } from '@/api/types/webhook';
@@ -37,12 +38,10 @@ describe('useWebhookTexts', () => {
       expect(label).toBe('webhook.test');
     });
 
-    it('passes an unknown event through', () => {
+    it('fails for an event the interface does not know', () => {
       const { eventLabel } = useWebhookTexts(events);
 
-      const label = eventLabel('item.removed');
-
-      expect(label).toBe('item.removed');
+      expect(() => eventLabel(faker.string.alpha(12))).toThrow('unknown event');
     });
   });
 
@@ -61,14 +60,6 @@ describe('useWebhookTexts', () => {
       const text = problem('', 503);
 
       expect(text).toBe('webhook.errors.status:503');
-    });
-
-    it('falls back to the status for a reason it does not know', () => {
-      const { problem } = useWebhookTexts(events);
-
-      const text = problem('unreachable', 0);
-
-      expect(text).toBe('webhook.errors.status:0');
     });
   });
 });

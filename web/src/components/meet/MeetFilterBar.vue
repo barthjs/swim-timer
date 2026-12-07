@@ -14,7 +14,7 @@ import {
 } from '@/lib/meet/meet';
 
 // The search and the filters of the meet overview in the toolbar of the tables. Every menu offers only values
-// that occur in the meet. #actions sits next to the search, for example the column menu of the shown table.
+// that occur in the meet. #actions sits next to the search.
 const props = defineProps<{
   index: MeetIndex;
 }>();

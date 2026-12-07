@@ -31,7 +31,7 @@ func newAuthLoginRequest(f *gofakeit.Faker) api.AuthLoginRequest {
 	}
 }
 
-// newS3StorageSettings returns storage settings of the s3 driver with every field the driver needs.
+// newS3StorageSettings returns the settings of an S3 storage with every required field.
 func newS3StorageSettings(f *gofakeit.Faker) api.StorageSettings {
 	return api.StorageSettings{
 		Driver: string(media.DriverS3),
@@ -557,10 +557,10 @@ func (h *harness) waitForLive(condition func(domain.LiveHeat) bool, message stri
 }
 
 // newWebhookCreateRequest returns an enabled webhook for the heat updates at the URL with a random name and secret.
-func newWebhookCreateRequest(f *gofakeit.Faker, url string) api.WebhookCreateRequest {
+func newWebhookCreateRequest(f *gofakeit.Faker, webhookURL string) api.WebhookCreateRequest {
 	return api.WebhookCreateRequest{
 		Name: f.Word(),
-		URL:  url,
+		URL:  webhookURL,
 		Events: []string{
 			"heat.updated",
 		},

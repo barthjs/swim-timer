@@ -71,7 +71,7 @@ export type ImportRowError = {
 
 /** The validation errors of an import, split by what they belong to. */
 export type ImportErrors = {
-  // The errors of the other fields of the form, such as a name
+  // The errors of the other fields of the form
   form: FieldErrors;
   file: ApiFieldError[];
   columns: Record<string, ApiFieldError[]>;

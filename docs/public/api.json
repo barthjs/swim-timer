@@ -2745,11 +2745,11 @@
             "type": "object",
             "properties": {
                 "param": {
-                    "description": "rule parameter, such as \"8\"",
+                    "description": "rule parameter",
                     "type": "string"
                 },
                 "tag": {
-                    "description": "validation rule, such as \"required\" or \"min\"",
+                    "description": "validation rule",
                     "type": "string"
                 }
             }
@@ -3840,6 +3840,7 @@
                     "type": "string"
                 },
                 "requestId": {
+                    "description": "RequestID matches the X-Request-ID header and the log lines of the request.",
                     "type": "string"
                 }
             }

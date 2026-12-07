@@ -1659,10 +1659,11 @@ func TestTimingService_correctStart(t *testing.T) {
 		t.Parallel()
 
 		svc := newTestTimingService(t, 50)
+		day := apitest.Faker(t).Date()
 		// The device clock is already past midnight, the local clock is not
-		before := time.Date(2026, 5, 1, 23, 58, 0, 0, time.Local)
+		before := time.Date(day.Year(), day.Month(), day.Day(), 23, 58, 0, 0, time.Local)
 		require.Equal(t, before, svc.correctStart(start(t, before, ahead), before).at)
-		after := time.Date(2026, 5, 2, 0, 5, 0, 0, time.Local)
+		after := time.Date(day.Year(), day.Month(), day.Day()+1, 0, 5, 0, 0, time.Local)
 
 		// Both clocks are past midnight, and the start arrives six seconds late
 		correction := svc.correctStart(start(t, after.Add(-6*time.Second), ahead), after)
@@ -1673,6 +1674,8 @@ func TestTimingService_correctStart(t *testing.T) {
 
 	berlin, err := time.LoadLocation("Europe/Berlin")
 	require.NoError(t, err)
+	// Europe/Berlin changes its clocks at 01:00 UTC on the last Sunday of March and of October
+	year := apitest.Faker(t).IntRange(2000, 2099)
 	daylightSavingChanges := []struct {
 		name string
 		// before is a start shortly before the change, two hours later the zone offset differs
@@ -1680,11 +1683,11 @@ func TestTimingService_correctStart(t *testing.T) {
 	}{
 		{
 			name:   "shifts a late start back after the clocks are put forward",
-			before: time.Date(2026, 3, 29, 1, 30, 0, 0, berlin),
+			before: lastSunday(year, time.March, berlin).Add(90 * time.Minute),
 		},
 		{
 			name:   "shifts a late start back after the clocks are put back",
-			before: time.Date(2026, 10, 25, 1, 30, 0, 0, berlin),
+			before: lastSunday(year, time.October, berlin).Add(90 * time.Minute),
 		},
 	}
 
@@ -1839,6 +1842,12 @@ func TestTimingService_correctStart(t *testing.T) {
 
 		within(t, correction.at, now.Add(-6*time.Second))
 	})
+}
+
+// lastSunday returns the start of the last Sunday of a month in loc.
+func lastSunday(year int, month time.Month, loc *time.Location) time.Time {
+	day := time.Date(year, month+1, 0, 0, 0, 0, 0, loc)
+	return day.AddDate(0, 0, -int(day.Weekday()))
 }
 
 func TestTimingService_recall(t *testing.T) {
@@ -2159,7 +2168,8 @@ func TestLocalTimeOfDayMS(t *testing.T) {
 	t.Run("returns the milliseconds since midnight", func(t *testing.T) {
 		t.Parallel()
 
-		at := time.Date(2026, 5, 1, 10, 15, 42, 300_000_000, time.Local)
+		day := apitest.Faker(t).Date()
+		at := time.Date(day.Year(), day.Month(), day.Day(), 10, 15, 42, 300_000_000, time.Local)
 
 		ms := localTimeOfDayMS(at)
 

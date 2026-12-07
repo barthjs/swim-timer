@@ -1,4 +1,4 @@
-// Package tabular imports and exports tables in delimited text files, such as the CSV files of a spreadsheet.
+// Package tabular imports and exports tables in delimited text files.
 // A Schema describes the columns of a target type. A Mapping assigns the columns and values of a file to them,
 // so a file of any layout can be read, and an export writes the columns of the schema back.
 // Rows are read one by one, so a file of any size is processed with constant memory.

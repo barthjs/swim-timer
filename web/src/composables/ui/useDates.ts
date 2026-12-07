@@ -10,7 +10,7 @@ import {
   utcToLocalInput,
 } from '@/lib/ui/datetime';
 
-/** Describe where the dates of the app are shown. */
+/** Configures where the dates of the app are shown. */
 export type DatesOptions = {
   // The time zone to show dates in, read on every use so it follows the session, undefined for the browser zone
   timeZone: () => string | undefined;

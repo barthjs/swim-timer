@@ -31,7 +31,6 @@ const form = useTemplateRef<FormErrorTarget>('form');
 const {
   open: openProxy,
   state,
-  attemptClose,
   save,
   saving,
 } = useEditDialog<RecordTableResponse, RecordTableUpdateRequest, RecordTableResponse>({
@@ -60,7 +59,6 @@ const { validate } = useFormValidation<RecordTableUpdateRequest>(() => RECORD_TA
     :submit-label="t('common.save')"
     :loading="saving"
     :ui="{ content: 'sm:max-w-2xl' }"
-    @cancel="attemptClose"
   >
     <UForm
       id="record-table-form"

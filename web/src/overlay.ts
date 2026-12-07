@@ -5,7 +5,7 @@ import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 
 import { useRetry } from '@/composables/ui/useRetry';
-import { i18n, setLocaleFromBackend } from '@/i18n';
+import { i18n, setLocale } from '@/i18n';
 import { outdatedCheck, reloadOnce } from '@/lib/pwa/outdated';
 import OverlayApp from '@/OverlayApp.vue';
 import { overlayRouter } from '@/router/overlay';
@@ -40,7 +40,7 @@ app.mount('#app');
 const metaStore = useMetaStore(pinia);
 useRetry(
   async () => metaStore.reload(),
-  (meta) => setLocaleFromBackend(meta.language),
+  (meta) => setLocale(meta.language),
 ).start();
 
 // The server names its version and settings on every connect, and the unattended overlays load new ones at once

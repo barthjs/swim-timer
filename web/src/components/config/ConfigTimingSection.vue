@@ -229,8 +229,8 @@ function onRecordingFileChange(event: Event): void {
       <p v-if="!recordings.length" class="text-muted text-sm">
         {{ t('pages.config.timing.recordingEmpty') }}
       </p>
-      <div v-else class="border-default divide-default divide-y rounded-md border">
-        <div
+      <ul v-else class="border-default divide-default divide-y rounded-md border">
+        <li
           v-for="recording in recordings"
           :key="recording.path"
           class="flex items-center justify-between gap-2 px-3 py-2"
@@ -283,8 +283,8 @@ function onRecordingFileChange(event: Event): void {
               @click="deleteRecording(recording.name)"
             />
           </div>
-        </div>
-      </div>
+        </li>
+      </ul>
     </div>
   </UCard>
 </template>

@@ -136,7 +136,7 @@ export function useLaneDrag(options: LaneDragOptions, presetForm: PresetForm) {
       return;
     }
     // Lanes move from their position at the start, so clamping a lane at the edge of the image
-    // does not change the distances within the selection
+    // does not change the distances within the selection.
     moveLanes(state.initialLanes, state.targets, offset, event);
   }
 

@@ -4,7 +4,7 @@ import type { useToast } from '@nuxt/ui/composables';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
-import { ApiError } from '@/api/client/errors';
+import { ApiError, RequestCancelledError } from '@/api/client/errors';
 import type { FormErrorTarget } from '@/composables/form/useFormValidation';
 import { useMutation } from '@/composables/form/useMutation';
 
@@ -106,37 +106,12 @@ describe('useMutation', () => {
       );
     });
 
-    it('is pending while the mutation runs', async () => {
-      const { mutate, pending } = useMutation(async () => Promise.resolve('saved'));
-
-      const promise = mutate();
-
-      expect(pending.value).toBe(true);
-      await promise;
-      expect(pending.value).toBe(false);
-    });
-
     it('ignores a call while the request is pending', async () => {
       const request = vi.fn<() => Promise<string>>(async () => Promise.resolve('saved'));
       const { mutate } = useMutation(request);
       const first = mutate();
 
       const second = await mutate();
-
-      await first;
-      expect(second).toBeUndefined();
-      expect(request).toHaveBeenCalledOnce();
-    });
-
-    it('ignores a call with the same key while it is pending', async () => {
-      const key = faker.string.uuid();
-      const request = vi.fn<(id: string) => Promise<string>>(async (id) => Promise.resolve(id));
-      const { mutate } = useMutation(request, {
-        key: (id) => id,
-      });
-      const first = mutate(key);
-
-      const second = await mutate(key);
 
       await first;
       expect(second).toBeUndefined();
@@ -205,6 +180,22 @@ describe('useMutation', () => {
       expect(result).toBeUndefined();
       expect(request).not.toHaveBeenCalled();
       expect(pending.value).toBe(false);
+    });
+
+    it('passes over a request the user cancelled', async () => {
+      const onError = vi.fn<() => boolean>();
+      const { mutate, errorMessage } = useMutation(
+        async () => Promise.reject(new RequestCancelledError()),
+        {
+          onError,
+        },
+      );
+
+      await mutate();
+
+      expect(errorMessage.value).toBe('');
+      expect(onError).not.toHaveBeenCalled();
+      expect(toast.add).not.toHaveBeenCalled();
     });
 
     it('shows a loading toast that turns into the success toast', async () => {

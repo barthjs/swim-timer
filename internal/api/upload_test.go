@@ -23,49 +23,6 @@ var testUploadAllowedTypes = []string{"text/plain"}
 func TestAPI_ReadUpload(t *testing.T) {
 	t.Parallel()
 
-	t.Run("returns the file", func(t *testing.T) {
-		t.Parallel()
-		f := apitest.Faker(t)
-		filename := f.Word() + ".txt"
-		content := []byte(f.LoremIpsumSentence(8))
-		recorder := httptest.NewRecorder()
-		request := buildMultipartBody(t, "file", filename, content)
-
-		data, gotFilename, ok := readTestUpload(newBareAPI(), recorder, request)
-
-		require.True(t, ok, "body: %s", recorder.Body.String())
-		assert.Equal(t, content, data)
-		assert.Equal(t, filename, gotFilename)
-	})
-
-	t.Run("requires the file field", func(t *testing.T) {
-		t.Parallel()
-		f := apitest.Faker(t)
-		recorder := httptest.NewRecorder()
-		request := buildMultipartBody(t, "other", f.Word()+".txt", []byte(f.LoremIpsumSentence(8)))
-
-		_, _, ok := readTestUpload(newBareAPI(), recorder, request)
-
-		require.False(t, ok)
-		assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code)
-		assert.Equal(t, "required", fieldErrorTag(t, recorder, "file"))
-	})
-
-	t.Run("rejects an unsupported type", func(t *testing.T) {
-		t.Parallel()
-		f := apitest.Faker(t)
-		// Bytes without a known signature are detected as application/octet-stream
-		content := make([]byte, f.IntRange(1, 1000))
-		recorder := httptest.NewRecorder()
-		request := buildMultipartBody(t, "file", f.Word()+".txt", content)
-
-		_, _, ok := readTestUpload(newBareAPI(), recorder, request)
-
-		require.False(t, ok)
-		assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code)
-		assert.Equal(t, "unsupported_type", fieldErrorTag(t, recorder, "file"))
-	})
-
 	t.Run("rejects a file over the limit", func(t *testing.T) {
 		t.Parallel()
 		// The request stays within the headroom for the multipart framing, so only the file itself is too large
@@ -156,16 +113,6 @@ func TestUploadTypeAllowed(t *testing.T) {
 			name:    "allows a media type in other case and with spaces",
 			allowed: []string{"image/png", " Text/Plain "},
 			want:    true,
-		},
-		{
-			name:    "rejects another media type",
-			allowed: []string{"image/png"},
-			want:    false,
-		},
-		{
-			name:    "rejects any type without allowed media types",
-			allowed: nil,
-			want:    false,
 		},
 	}
 

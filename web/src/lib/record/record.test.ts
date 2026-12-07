@@ -90,9 +90,11 @@ describe('formatRecordTime', () => {
 
 describe('formatRecordDate', () => {
   it('formats a day with its year', () => {
-    const text = formatRecordDate('2020-03-15', 'de');
+    const [year, month, day] = faker.date.past().toISOString().slice(0, 10).split('-');
 
-    expect(text).toBe('15.03.2020');
+    const text = formatRecordDate(`${year}-${month}-${day}`, 'de');
+
+    expect(text).toBe(`${day}.${month}.${year}`);
   });
 
   it('returns a value in another format as it is', () => {

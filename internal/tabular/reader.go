@@ -352,12 +352,17 @@ func (r *Reader) checkEncoding(value string) error {
 	return nil
 }
 
-// trim removes the padding around a value, and for a lenient file the quotes around it as well.
+// trim removes the padding around a value, for a lenient file the quotes around it as well,
+// and the apostrophe a spreadsheet or WithFormulaEscape puts in front of a formula.
 func (r *Reader) trim(value string) string {
-	if !r.settings.lenient {
-		return strings.TrimSpace(value)
+	value = strings.TrimSpace(value)
+	if r.settings.lenient {
+		value = strings.TrimSpace(strings.Trim(value, "\""))
 	}
-	return strings.TrimSpace(strings.Trim(strings.TrimSpace(value), "\""))
+	if escaped, ok := strings.CutPrefix(value, "'"); ok && startsFormula(escaped) {
+		return escaped
+	}
+	return value
 }
 
 // detectEncoding returns the encoding of a file from its byte order mark or its start, and the length of the mark.

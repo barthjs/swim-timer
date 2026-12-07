@@ -28,8 +28,8 @@ function devHttps(): { key: Buffer; cert: Buffer } | undefined {
 }
 
 /**
- * The oldest browser the overlays must run in. Streaming software often embeds an older Chromium,
- * for example vMix with CEF builds around Chromium 90, so the bundles are transpiled down to it.
+ * The oldest browser the overlays must run in. Streaming software often embeds an older Chromium
+ * that is around version 90, so the bundles are transpiled down to it.
  */
 const OVERLAY_BROWSER_TARGET = 'chrome90';
 

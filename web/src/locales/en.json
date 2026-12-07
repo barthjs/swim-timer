@@ -320,7 +320,7 @@
         "missing": "The config file does not exist yet and is created on save.",
         "none": "No config file was found. Saving creates config.yaml in the first writable configuration directory."
       },
-      "loadError": "The configuration could not be loaded.",
+      "loadError": "Failed to load the configuration",
       "log": {
         "channelBoth": "Standard output and file",
         "channelFile": "File",
@@ -350,12 +350,12 @@
       },
       "server": {
         "corsAllowCredentialsHint": "Lets the allowed domains send cookies. Requires explicit domains instead of *.",
-        "corsAllowedOriginsHint": "Domains whose web pages may call the API in the browser, one per line.",
+        "corsAllowedOriginsHint": "Domains whose web pages may call the API in the browser.",
         "corsAllowedOriginsPlaceholder": "https://example.com",
         "hostPlaceholder": "All interfaces",
         "sslCertFilePlaceholder": "Self-signed certificate",
         "sslEnabledHint": "Serves the interface over HTTPS. Without certificate files, a self-signed certificate is generated, which browsers warn about.",
-        "trustedProxiesHint": "Proxies whose information about the client address is trusted, as comma-separated IP addresses or CIDR ranges."
+        "trustedProxiesHint": "Proxies whose information about the client address is trusted, as IP addresses or CIDR ranges."
       },
       "source": {
         "badge": {
@@ -381,8 +381,7 @@
       "testConnectionFailure": "Connection test failed",
       "testConnectionSuccess": "Connection successful",
       "theme": {
-        "default": "Default",
-        "title": "Colors"
+        "default": "Default"
       },
       "timing": {
         "baudRateHint": "Transmission speed of the serial port. It must match the setting of the timing device.",
@@ -408,7 +407,7 @@
       "title": "Config",
       "unsavedChanges": "Unsaved changes",
       "webhook": {
-        "allowedNetworksHint": "Private or local networks webhooks may be delivered to, as comma-separated IP addresses or CIDR ranges. Leave empty to deliver to public addresses only.",
+        "allowedNetworksHint": "Private or local networks webhooks may be delivered to, as IP addresses or CIDR ranges. Leave empty to deliver to public addresses only.",
         "events": {
           "heatUpdated": "Live heat",
           "heatUpdatedHint": "Every change of the live heat",
@@ -900,7 +899,7 @@
     "deliveriesAction": "Deliveries",
     "edit": "Edit webhook",
     "editAction": "Edit",
-    "empty": "No webhooks yet. A webhook sends the live data to a URL, for example of a website.",
+    "empty": "No webhooks yet. A webhook sends the live data to a URL.",
     "errors": {
       "blocked_address": "The address lies in a private or local network that is not allowed.",
       "invalid_secret": "The secret is invalid.",

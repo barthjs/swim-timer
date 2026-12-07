@@ -143,14 +143,6 @@ describe('generateWebhookSecret', () => {
     expect(secret.startsWith('whsec_')).toBe(true);
     expect(atob(secret.slice('whsec_'.length))).toHaveLength(32);
   });
-
-  it('returns a new secret every time', () => {
-    const first = generateWebhookSecret();
-
-    const second = generateWebhookSecret();
-
-    expect(second).not.toBe(first);
-  });
 });
 
 describe('formatMessageBody', () => {

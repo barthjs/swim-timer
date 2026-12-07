@@ -159,13 +159,21 @@ func TestSchema_Write(t *testing.T) {
 				Kind: "@x",
 			},
 			{
+				Name: "\tx",
+				Kind: "\t@x",
+			},
+			{
 				Name: "a=b",
 				Kind: "",
+			},
+			{
+				Name: "-12.5",
+				Kind: "-1,5",
 			},
 		}), Format{}, WithColumns("name", "kind"), WithFormulaEscape())
 
 		require.NoError(t, err)
-		assert.Equal(t, "name,kind\r\n'=1+2,'+x\r\n'-x,'@x\r\na=b,\r\n", out.String())
+		assert.Equal(t, "name,kind\r\n'=1+2,'+x\r\n'-x,'@x\r\n'\tx,'\t@x\r\na=b,\r\n-12.5,\"-1,5\"\r\n", out.String())
 	})
 
 	t.Run("writes a formula as it is without the escape", func(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"io"
 	"iter"
 	"slices"
+	"strconv"
 	"strings"
 
 	"golang.org/x/text/encoding/charmap"
@@ -45,9 +46,9 @@ func WithByteOrderMark() WriteOption {
 	}
 }
 
-// WithFormulaEscape puts an apostrophe in front of every value of a row that starts with =, +, -, or @,
-// so a spreadsheet shows it as text instead of running it as a formula.
-// A file written with it is meant to be opened, since reading it back keeps the apostrophes.
+// WithFormulaEscape puts an apostrophe in front of every value of a row that a spreadsheet would run as a formula,
+// so it shows the value as text. A number keeps its sign, and the reader drops the apostrophes again,
+// so a file written with it reads back unchanged.
 func WithFormulaEscape() WriteOption {
 	return func(s *writeSettings) {
 		s.escapeFormula = true
@@ -191,12 +192,22 @@ func writeValues(w io.Writer, header []string, rows iter.Seq[[]string], format F
 	return nil
 }
 
-// escapeFormula puts an apostrophe in front of a value that a spreadsheet would read as a formula.
+// escapeFormula puts an apostrophe in front of a value that a spreadsheet would read as a formula,
+// which is one that starts with a formula character and is no number.
 func escapeFormula(value string) string {
-	if value != "" && strings.ContainsRune("=+-@", rune(value[0])) {
-		return "'" + value
+	if !startsFormula(value) {
+		return value
 	}
-	return value
+	if _, err := strconv.ParseFloat(strings.Replace(value, ",", ".", 1), 64); err == nil {
+		return value
+	}
+	return "'" + value
+}
+
+// startsFormula reports whether a value starts with a character that makes a spreadsheet read it as a formula,
+// which a tab or a carriage return does as well when the spreadsheet trims the cell.
+func startsFormula(value string) bool {
+	return value != "" && strings.ContainsRune("=+-@\t\r", rune(value[0]))
 }
 
 // replaceUnsupported replaces every character Windows-1252 lacks with a question mark.

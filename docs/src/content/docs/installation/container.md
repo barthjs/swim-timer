@@ -16,6 +16,8 @@ services:
     image: ghcr.io/barthjs/swim-timer:latest
     container_name: swim-timer
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - 8080:8080
     volumes:

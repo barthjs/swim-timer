@@ -142,7 +142,6 @@ async function addPreset(): Promise<void> {
       :title="t('pages.editor.newPreset')"
       form-id="new-preset-form"
       :submit-label="t('pages.editor.addPreset')"
-      @cancel="newPresetOpen = false"
     >
       <UForm
         id="new-preset-form"

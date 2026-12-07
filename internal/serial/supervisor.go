@@ -105,8 +105,8 @@ func (s *Supervisor) Run(ctx context.Context, handle Handler) {
 
 	for {
 		if !s.connectAndHandle(ctx, ports, handle) && s.port == "" {
-			// None of the known ports could be opened, for example because a USB adapter was plugged into another socket
-			// and got a new name, so the system is scanned again.
+			// None of the known ports could be opened, and a USB adapter plugged into another socket gets a new name,
+			// so the system is scanned again.
 			ports, ok = s.candidates(ctx)
 			if !ok {
 				return

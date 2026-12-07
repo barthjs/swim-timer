@@ -281,7 +281,8 @@ func TestRecordingService_ExportCSV(t *testing.T) {
 
 	// The recording was made on a host two hours ahead of UTC
 	zone := time.FixedZone("", 2*60*60)
-	at := time.Date(2026, 10, 18, 9, 30, 0, 0, zone)
+	day := apitest.Faker(t).Date()
+	at := time.Date(day.Year(), day.Month(), day.Day(), 9, 30, 0, 0, zone)
 	load := omega.Encode(omega.FrameData{
 		Kind:      omega.KindLoad,
 		UsedLanes: []int{3, 4},
@@ -331,7 +332,7 @@ func TestRecordingService_ExportCSV(t *testing.T) {
 			"discarded",
 			"frame",
 		}, rows.column("Type"), "noise is recognized with the header that follows it")
-		assert.Equal(t, "2026-10-18T09:30:02.000+02:00", rows.value(2, "Time"), "a frame is complete with its last byte")
+		assert.Equal(t, at.Add(2*time.Second).Format("2006-01-02T15:04:05.000Z07:00"), rows.value(2, "Time"), "a frame is complete with its last byte")
 		assert.Equal(t, "load", rows.value(2, "Kind"))
 		assert.Equal(t, "3 4", rows.value(2, "UsedLanes"))
 		assert.Equal(t, "LSTRACE LSTSTART", rows.value(1, "Details"))
@@ -364,7 +365,7 @@ func TestRecordingService_ExportCSV(t *testing.T) {
 		assert.Equal(t, "-60000", rows.value(1, "ClockOffsetMS"), "the device runs a minute ahead")
 		assert.Equal(t, "2000", rows.value(2, "DelayMS"), "the second start signal arrived late")
 		assert.Equal(t, "-60000", rows.value(2, "BaselineMS"))
-		assert.Equal(t, "2026-10-18T09:34:58.000+02:00", rows.value(2, "StartTime"))
+		assert.Equal(t, at.Add(5*time.Minute-2*time.Second).Format("2006-01-02T15:04:05.000Z07:00"), rows.value(2, "StartTime"))
 	})
 
 	t.Run("measures every session against a new baseline", func(t *testing.T) {

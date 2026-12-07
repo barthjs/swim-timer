@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { faker } from '@faker-js/faker';
 
 import type { LiveHeat } from '@/api/types/live';
 import type { MeetResponse, EventResponse } from '@/api/types/meet';
@@ -21,6 +22,14 @@ import {
   scheduledTime,
 } from '@/lib/meet/meet';
 
+/** The day of the meet, whose events start at local times. */
+const meetDay = faker.date.future();
+const meetDate = [
+  String(meetDay.getFullYear()),
+  String(meetDay.getMonth() + 1).padStart(2, '0'),
+  String(meetDay.getDate()).padStart(2, '0'),
+].join('-');
+
 /** Builds an individual event with the given overrides. */
 function event(number: number, overrides: Partial<EventResponse> = {}): EventResponse {
   return {
@@ -29,7 +38,7 @@ function event(number: number, overrides: Partial<EventResponse> = {}): EventRes
     phaseName: '',
     heatCount: 2,
     name: `${number}`,
-    date: '2026-05-01',
+    date: meetDate,
     time: '10:00',
     distance: {
       name: '100 m',
@@ -391,12 +400,12 @@ describe('scheduledTime', () => {
 
     const time = scheduledTime(scheduled);
 
-    expect(time).toEqual(new Date(2026, 4, 1, 10, 0));
+    expect(time).toEqual(at(10, 0));
   });
 
   it('returns null for an invalid date', () => {
     const scheduled = event(3, {
-      date: '26/05/01',
+      date: meetDate.slice(2).replaceAll('-', '/'),
     });
 
     const time = scheduledTime(scheduled);
@@ -408,7 +417,7 @@ describe('scheduledTime', () => {
 describe('scheduleDelta', () => {
   it('interpolates the expected start of a heat between two events', () => {
     // heat 2 of 2 is expected halfway between 10:00 and 11:00
-    const now = new Date(2026, 4, 1, 10, 40);
+    const now = at(10, 40);
 
     const delta = scheduleDelta(index, 1, now);
 
@@ -427,13 +436,13 @@ describe('scheduleDelta', () => {
       ],
     });
 
-    const delta = scheduleDelta(untimed, 1, new Date(2026, 4, 1, 10, 40));
+    const delta = scheduleDelta(untimed, 1, at(10, 40));
 
     expect(delta).toBe(40 * 60_000);
   });
 
   it('uses the event start without a following event', () => {
-    const now = new Date(2026, 4, 1, 10, 55);
+    const now = at(10, 55);
 
     const delta = scheduleDelta(index, 2, now);
 
@@ -452,13 +461,13 @@ describe('scheduleDelta', () => {
       ],
     });
 
-    const delta = scheduleDelta(untimed, 2, new Date(2026, 4, 1, 10, 40));
+    const delta = scheduleDelta(untimed, 2, at(10, 40));
 
     expect(delta).toBeNull();
   });
 
   it('ignores a schedule of another day', () => {
-    const now = new Date(2026, 4, 3, 10, 0);
+    const now = at(10, 0, 2);
 
     const delta = scheduleDelta(index, 1, now);
 
@@ -606,3 +615,14 @@ describe('eventName', () => {
     expect(name).toBe('100 m Freestyle');
   });
 });
+
+/** Returns the local time of day on the day of the meet, or the given days after it. */
+function at(hours: number, minutes: number, days = 0): Date {
+  return new Date(
+    meetDay.getFullYear(),
+    meetDay.getMonth(),
+    meetDay.getDate() + days,
+    hours,
+    minutes,
+  );
+}

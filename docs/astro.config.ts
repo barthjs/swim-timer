@@ -60,6 +60,7 @@ export default defineConfig({
     },
     starlight({
       title: 'Swim-Timer',
+      titleDelimiter: '-',
       // src/pages/404.astro replaces the 404 page of Starlight
       disable404Route: true,
       // English is the main language, so its pages stay at the root, and pages without a translation fall back to it
@@ -77,6 +78,7 @@ export default defineConfig({
       favicon: '/favicon.svg',
       customCss: ['./src/styles/theme.css'],
       components: {
+        Head: './src/components/Head.astro',
         LanguageSelect: './src/components/LanguageSelect.astro',
         PageTitle: './src/components/PageTitle.astro',
         SiteTitle: './src/components/SiteTitle.astro',
@@ -89,8 +91,8 @@ export default defineConfig({
         },
       ],
       plugins: [
-        // The API reference is a page of its own, which the validator cannot check. The start page links
-        // relative to itself, since the attributes of its components get no base.
+        // The API reference is a page of its own, which the validator cannot check.
+        // The start page links relative to itself, since the attributes of its components get no base.
         starlightLinksValidator({
           exclude: [`${base}/api/`],
           errorOnRelativeLinks: false,

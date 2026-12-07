@@ -17,7 +17,7 @@ import { RECORD_COLUMNS } from '@/lib/record/record';
 
 // Chooses the record table whose records are shown, and manages the record tables in a menu next to it:
 // a new table, an import into the chosen one, its export, the order of the check, and its deletion.
-// A pool has a handful of tables, so a choice saves the room of a table of them.
+// A pool has a handful of tables, so a select takes less room than a table of them.
 // Every change is saved right away and reported with changed, so the page reloads the tables and their records.
 const props = defineProps<{
   tables: RecordTableResponse[];

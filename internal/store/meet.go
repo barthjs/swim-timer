@@ -380,8 +380,8 @@ func startsKey(event, phase, heat int) string {
 }
 
 // readMeetFile reads a meet file from the storage. Export files are small, so the whole content is read at once.
-func readMeetFile(ctx context.Context, storage media.Storage, path string) ([]byte, error) {
-	reader, err := storage.Get(ctx, path)
+func readMeetFile(ctx context.Context, storage media.Storage, objectPath string) ([]byte, error) {
+	reader, err := storage.Get(ctx, objectPath)
 	if err != nil {
 		return nil, err
 	}

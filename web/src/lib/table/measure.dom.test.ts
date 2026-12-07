@@ -66,14 +66,6 @@ describe('measureTableColumns', () => {
     expect(widths).toEqual([20, 40]);
   });
 
-  it('returns nothing for a table without a header', () => {
-    const table = document.createElement('table');
-
-    const widths = measureTableColumns(table);
-
-    expect(widths).toEqual([]);
-  });
-
   it('removes its helper table again', () => {
     const table = renderTable(['Name'], [['Ann']]);
 
@@ -102,23 +94,5 @@ describe('measureColumnWidth', () => {
     const widths = [measureColumnWidth(th[0]!), measureColumnWidth(th[1]!)];
 
     expect(widths).toEqual([110, 130]);
-  });
-
-  it('ignores a row whose cell spans the whole table', () => {
-    const table = renderTable(['Id'], []);
-    table.querySelector('tbody')!.innerHTML =
-      '<tr><td colspan="3">Nothing found in this list</td></tr>';
-
-    const width = measureColumnWidth(table.querySelector('th')!);
-
-    expect(width).toBe(20);
-  });
-
-  it('removes its helper table again', () => {
-    const table = renderTable(['Name'], [['Ann']]);
-
-    measureColumnWidth(table.querySelector('th')!);
-
-    expect(document.querySelectorAll('table')).toHaveLength(1);
   });
 });

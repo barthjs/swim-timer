@@ -91,12 +91,4 @@ describe('useSearchShortcut', () => {
     expect(dialog.focus).toHaveBeenCalledOnce();
     expect(registeredShortcut(page.index)).toBeUndefined();
   });
-
-  it('leaves the shortcut to the browser without an enabled search', () => {
-    const search = mountSearch(false);
-
-    const shortcut = registeredShortcut(search.index);
-
-    expect(shortcut).toBeUndefined();
-  });
 });

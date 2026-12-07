@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/barthjs/swim-timer/internal/ratelimiter"
 )
 
 // recoverPanic catches panics in downstream handlers and converts them to HTTP 500 responses.
@@ -50,7 +52,12 @@ func (a *API) noCacheHeaderMiddleware(next http.Handler) http.Handler {
 
 // rateLimitPerIP limits requests per resolved client IP.
 func (a *API) rateLimitPerIP(name string, limit int, window time.Duration) func(http.Handler) http.Handler {
-	return a.rateLimit(limit, window, func(r *http.Request) string { return name + ":ip:" + r.RemoteAddr })
+	return a.rateLimit(limit, window, func(r *http.Request) string { return name + ":ip:" + addressKey(r) })
+}
+
+// addressKey returns the part of the client address that the limits per address count.
+func addressKey(r *http.Request) string {
+	return ratelimiter.AddressKey(r.RemoteAddr)
 }
 
 // rateLimit enforces a rate limit per computed key.

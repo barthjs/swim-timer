@@ -18,6 +18,11 @@ sidebar:
 - The certificate of an https receiver is verified unless the webhook accepts any certificate.
 - A URL with an address in a private or local network is rejected on save, since a webhook could otherwise reach
   other services of that network. A host name is resolved on every delivery, and a delivery to such an address fails.
+  This covers loopback, private, link-local, and multicast addresses, carrier-grade NAT, the reserved ranges
+  `0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`, and `240.0.0.0/4`, and the IPv4 addresses inside NAT64 and 6to4.
+- A delivery follows no redirect and uses no proxy.
+- The log of a failed delivery names the cause without the URL, whose path or query often carries the token
+  of the receiver.
 - The allowed networks, `WEBHOOK_ALLOWED_NETWORKS`, are exempt and take effect after a restart.
 
 ## Events

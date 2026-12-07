@@ -4,14 +4,24 @@ import { useI18n } from 'vue-i18n';
 
 import { WebhookEvent } from '@/api/types/webhook';
 import ConfigFieldHint from '@/components/config/ConfigFieldHint.vue';
+import ListField from '@/components/form/ListField.vue';
 import WebhookTable from '@/components/webhook/WebhookTable.vue';
-import { CONFIG_LIMITS, useConfigForm } from '@/composables/config/useConfigForm';
+import { useConfigForm } from '@/composables/config/useConfigForm';
+import { joinList, splitList } from '@/lib/form/list';
 import type { WebhookEventOption } from '@/lib/webhook/webhook';
 
 // The networks of the local network webhooks may reach, and the webhooks the live data is delivered to.
 // The networks belong to the configuration and are saved with it, the webhooks are saved on their own.
 const { t } = useI18n();
 const { state, fieldProps } = useConfigForm();
+
+// The configuration keeps the networks as a comma-separated list
+const allowedNetworks = computed({
+  get: () => splitList(state.webhook.allowedNetworks),
+  set: (values: string[]) => {
+    state.webhook.allowedNetworks = joinList(values);
+  },
+});
 
 const webhookEvents = computed<WebhookEventOption[]>(() => [
   {
@@ -47,13 +57,7 @@ function keepEnterInTable(event: KeyboardEvent): void {
             :help="t('pages.config.webhook.allowedNetworksHint')"
           />
         </template>
-        <UTextarea
-          v-model="state.webhook.allowedNetworks"
-          v-bind="fieldProps('webhook.allowedNetworks')"
-          :maxlength="CONFIG_LIMITS.webhookAllowedNetworks"
-          :rows="2"
-          class="w-full"
-        />
+        <ListField v-model="allowedNetworks" v-bind="fieldProps('webhook.allowedNetworks')" />
       </UFormField>
     </UCard>
 

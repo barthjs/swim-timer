@@ -245,7 +245,6 @@ func TestMeetStore_LoadAll(t *testing.T) {
 	})
 }
 
-// startsOf returns the start entries of an event, phase, and 0-based heat from the index of the store.
 func TestParseMeetFiles(t *testing.T) {
 	t.Parallel()
 

@@ -4,6 +4,7 @@ import type { ConfigResponse, ConfigSaveRequest, ConfigSettings } from '@/api/ty
 import { useConfigMeta } from '@/composables/config/useConfigMeta';
 import { useDirtyForm } from '@/composables/form/useDirtyForm';
 import { useFormValidation } from '@/composables/form/useFormValidation';
+import type { Paths } from '@/lib/form/path';
 import type { FormRules } from '@/lib/form/validation';
 
 /** The maximum lengths the server accepts for the text fields of the configuration. */
@@ -104,12 +105,12 @@ function createConfigForm() {
 
   const isDirty = computed(() => dirtyForm.isDirty.value || clearSecrets.value.length > 0);
 
-  /** Reports whether a setting under one of the top-level keys changed, cleared secrets included. */
-  function isSectionDirty(keys: (keyof ConfigSettings)[]): boolean {
-    return keys.some(
-      (key) =>
-        dirtyForm.isFieldDirty(key) ||
-        clearSecrets.value.some((path) => path.startsWith(`${key}.`)),
+  /** Reports whether a setting under one of the paths changed, cleared secrets included. */
+  function isSectionDirty(paths: Paths<ConfigSettings>[]): boolean {
+    return paths.some(
+      (path) =>
+        dirtyForm.isFieldDirty(path) ||
+        clearSecrets.value.some((secret) => secret.startsWith(`${path}.`)),
     );
   }
 

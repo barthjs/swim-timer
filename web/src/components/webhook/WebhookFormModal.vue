@@ -42,7 +42,6 @@ const form = useTemplateRef<FormErrorTarget>('form');
 const {
   open: openProxy,
   state,
-  attemptClose,
   save,
   saving,
 } = useEditDialog<WebhookResponse, WebhookCreateRequest, WebhookResponse>({
@@ -89,7 +88,6 @@ const { validate } = useFormValidation<WebhookCreateRequest>(() => ({
     :submit-label="t('common.save')"
     :loading="saving"
     :ui="{ content: 'sm:max-w-2xl' }"
-    @cancel="attemptClose"
   >
     <UForm
       id="webhook-form"

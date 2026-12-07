@@ -58,41 +58,39 @@ const {
 </script>
 
 <template>
-  <div class="relative flex flex-1 items-center justify-center">
-    <UButton
-      :label="t('common.back')"
-      icon="i-lucide-arrow-left"
-      color="neutral"
-      variant="ghost"
-      :to="{ name: 'dashboard' }"
-      class="absolute top-4 left-4"
-    />
+  <UButton
+    :label="t('common.back')"
+    icon="i-lucide-arrow-left"
+    color="neutral"
+    variant="ghost"
+    :to="{ name: 'dashboard' }"
+    class="absolute top-4 left-4"
+  />
 
-    <UCard class="w-full max-w-sm">
-      <template #header>
-        <div class="flex flex-col items-center gap-3">
-          <img src="/icons/icon.svg" alt="" class="size-12" />
-          <h1 class="text-highlighted heading-page text-center">
-            {{ t('pages.login.title') }}
-          </h1>
-        </div>
-      </template>
+  <UCard class="w-full max-w-sm">
+    <template #header>
+      <div class="flex flex-col items-center gap-3">
+        <img src="/icons/icon.svg" alt="" class="size-12" />
+        <h1 class="text-highlighted heading-page text-center">
+          {{ t('pages.login.title') }}
+        </h1>
+      </div>
+    </template>
 
-      <UForm
-        ref="form"
-        :validate-on="FORM_VALIDATE_ON"
-        :state="state"
-        class="space-y-4"
-        @submit="login()"
-      >
-        <UFormField :label="t('fields.password')" name="password">
-          <PasswordField v-model="state.password" autocomplete="current-password" autofocus />
-        </UFormField>
+    <UForm
+      ref="form"
+      :validate-on="FORM_VALIDATE_ON"
+      :state="state"
+      class="space-y-4"
+      @submit="login()"
+    >
+      <UFormField :label="t('fields.password')" name="password" required>
+        <PasswordField v-model="state.password" autocomplete="current-password" autofocus />
+      </UFormField>
 
-        <p v-if="errorMessage" class="text-error text-sm">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="text-error text-sm">{{ errorMessage }}</p>
 
-        <UButton type="submit" :label="t('pages.login.submit')" :loading="pending" block />
-      </UForm>
-    </UCard>
-  </div>
+      <UButton type="submit" :label="t('pages.login.submit')" :loading="pending" block />
+    </UForm>
+  </UCard>
 </template>

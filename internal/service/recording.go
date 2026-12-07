@@ -63,11 +63,11 @@ type RecordingService struct {
 
 // NewRecordingService creates a RecordingService with an optional recorder,
 // and without a store for a service that only converts recordings, see ExportCSV.
-func NewRecordingService(options RecordingOptions, recorder *recording.Writer, store *store.RecordingStore) *RecordingService {
+func NewRecordingService(options RecordingOptions, recorder *recording.Writer, recordings *store.RecordingStore) *RecordingService {
 	return &RecordingService{
 		options:  options,
 		recorder: recorder,
-		store:    store,
+		store:    recordings,
 	}
 }
 
@@ -106,12 +106,12 @@ func (s *RecordingService) Create(ctx context.Context, filename string, data []b
 		return domain.Recording{}, ErrRecordingInUse
 	}
 
-	recording, err := s.store.Create(ctx, name, data)
+	stored, err := s.store.Create(ctx, name, data)
 	if errors.Is(err, store.ErrInvalidName) {
 		// A name that is still too long after sanitizing cannot be stored
 		return domain.Recording{}, apperr.NewValidationError("file", "invalid")
 	}
-	return recording, err
+	return stored, err
 }
 
 // Delete removes the recording with the given name, or returns apperr.ErrNotFound if it does not exist
@@ -184,8 +184,9 @@ func (s *RecordingService) currentName() string {
 	return s.recorder.FileName()
 }
 
-// ExportCSV reads a recording from r and writes it to w as a CSV table with one row per frame, discarded block, gap, session, and meet line,
-// in the order of the recording. The frames are decoded and their start times corrected as the timing service did it while recording:
+// ExportCSV reads a recording from r and writes it to w as a CSV table,
+// with one row per frame, discarded block, gap, session, and meet line in the order of the recording.
+// The frames are decoded and their start times corrected as the timing service did it while recording:
 // every session starts with a new decoder and a new clock baseline.
 func (s *RecordingService) ExportCSV(r io.Reader, w io.Writer) error {
 	reader := recording.NewReader(r)
@@ -294,7 +295,7 @@ func (e *recordingExport) writeEntry(entry recording.Entry) error {
 	return nil
 }
 
-// writeFrame writes the row of a frame that was complete at, with the corrected start time of a start frame.
+// writeFrame writes the row of a frame with the time it was complete and the corrected start time of a start frame.
 func (e *recordingExport) writeFrame(frame omega.Frame, at time.Time) error {
 	fields := frame.Fields()
 	values := map[string]string{

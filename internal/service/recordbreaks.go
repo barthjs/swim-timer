@@ -49,13 +49,13 @@ type RecordBreakService struct {
 // an official heat set or equalled that it had not stored before.
 func NewRecordBreakService(
 	logger zerolog.Logger,
-	store *store.RecordBreakStore,
+	recordBreaks *store.RecordBreakStore,
 	tableStore *store.RecordTableStore,
 	onSet func(breaks []domain.RecordBreak),
 ) *RecordBreakService {
 	return &RecordBreakService{
 		logger:     logger,
-		store:      store,
+		store:      recordBreaks,
 		tableStore: tableStore,
 		onSet:      onSet,
 		now:        time.Now,

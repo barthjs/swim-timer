@@ -19,7 +19,7 @@ type SearchShortcutOwner = {
   enabled: () => boolean;
 };
 
-// The mounted searches in the order they mounted, so the last one lies in front, such as the search of a dialog
+// The mounted searches in the order they mounted, so the last one lies in front
 const owners = shallowReactive<SearchShortcutOwner[]>([]);
 
 /** Focuses the search mounted last with Ctrl+F or Cmd+F while it is enabled. */

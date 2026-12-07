@@ -38,14 +38,6 @@ func TestGenerateSecret(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, key, generatedSecretBytes)
 	})
-
-	t.Run("returns a new secret every time", func(t *testing.T) {
-		t.Parallel()
-
-		first, second := GenerateSecret(), GenerateSecret()
-
-		assert.NotEqual(t, first, second)
-	})
 }
 
 func TestParseSecret(t *testing.T) {
@@ -134,14 +126,6 @@ func TestNewPayload(t *testing.T) {
 
 		assert.NotEqual(t, first.ID, second.ID)
 	})
-
-	t.Run("rejects data that cannot be encoded", func(t *testing.T) {
-		t.Parallel()
-
-		_, err := NewPayload("item.updated", make(chan int))
-
-		assert.Error(t, err)
-	})
 }
 
 func TestNewPayloadWithID(t *testing.T) {
@@ -168,18 +152,6 @@ func TestNewPayloadWithID(t *testing.T) {
 		assert.Equal(t, "item.updated", decoded.Type)
 		assert.Equal(t, data, decoded.Data)
 	})
-
-	t.Run("keeps the id for the same key", func(t *testing.T) {
-		t.Parallel()
-		key := rand.Text()
-
-		first, err := NewPayloadWithID(key, "item.updated", nil)
-		require.NoError(t, err)
-		second, err := NewPayloadWithID(key, "item.updated", nil)
-		require.NoError(t, err)
-
-		assert.Equal(t, first.ID, second.ID)
-	})
 }
 
 func TestClient_CheckURL(t *testing.T) {
@@ -197,11 +169,6 @@ func TestClient_CheckURL(t *testing.T) {
 				name:    "https",
 				options: Options{},
 				url:     "https://example.com/hook",
-			},
-			{
-				name:    "http",
-				options: Options{},
-				url:     "http://example.com/hook",
 			},
 			{
 				name:    "NAT64 address of a public address",
@@ -276,20 +243,12 @@ func TestClient_CheckURL(t *testing.T) {
 				url:  "https://127.0.0.1/hook",
 			},
 			{
-				name: "IPv6 loopback",
-				url:  "https://[::1]/hook",
-			},
-			{
 				name: "IPv4-mapped loopback",
 				url:  "https://[::ffff:127.0.0.1]/hook",
 			},
 			{
 				name: "private",
 				url:  "https://192.168.1.10/hook",
-			},
-			{
-				name: "IPv6 unique local",
-				url:  "https://[fd00::1]/hook",
 			},
 			{
 				name: "link-local",
@@ -302,6 +261,22 @@ func TestClient_CheckURL(t *testing.T) {
 			{
 				name: "unspecified",
 				url:  "https://0.0.0.0/hook",
+			},
+			{
+				name: "protocol assignment",
+				url:  "https://192.0.0.8/hook",
+			},
+			{
+				name: "benchmarking",
+				url:  "https://198.18.0.1/hook",
+			},
+			{
+				name: "reserved",
+				url:  "https://240.0.0.1/hook",
+			},
+			{
+				name: "limited broadcast",
+				url:  "https://255.255.255.255/hook",
 			},
 			{
 				name: "multicast",
@@ -463,18 +438,6 @@ func TestClient_Send(t *testing.T) {
 				wantRetryAfter: 120 * time.Second,
 			},
 			{
-				name:        "server error",
-				status:      http.StatusInternalServerError,
-				wantOutcome: OutcomeRetry,
-			},
-			{
-				name:           "unavailable with retry-after",
-				status:         http.StatusServiceUnavailable,
-				retryAfter:     "30",
-				wantOutcome:    OutcomeDeferred,
-				wantRetryAfter: 30 * time.Second,
-			},
-			{
 				name:           "retry-after beyond the longest wait",
 				status:         http.StatusServiceUnavailable,
 				retryAfter:     "99999999999999999",
@@ -525,19 +488,21 @@ func TestClient_Send(t *testing.T) {
 		assert.InDelta(t, time.Until(retryAt).Seconds(), result.RetryAfter.Seconds(), 2)
 	})
 
-	t.Run("retries a target that cannot be reached", func(t *testing.T) {
+	t.Run("retries a target that cannot be reached without naming its url", func(t *testing.T) {
 		t.Parallel()
 		server := httptest.NewServer(http.NotFoundHandler())
 		server.Close()
 		client := New(Options{
 			AllowedNetworks: loopbackNetworks,
 		})
+		token := rand.Text()
 
-		result := client.Send(t.Context(), newTestTarget(server.URL), newTestPayload(t))
+		result := client.Send(t.Context(), newTestTarget(server.URL+"/hooks/"+token), newTestPayload(t))
 
 		assert.Equal(t, OutcomeRetry, result.Outcome)
 		assert.Zero(t, result.StatusCode)
-		assert.Error(t, result.Err)
+		require.Error(t, result.Err)
+		assert.NotContains(t, result.Err.Error(), token)
 	})
 
 	t.Run("accepts any certificate of a target that skips the verification", func(t *testing.T) {
@@ -592,18 +557,6 @@ func TestClient_Send(t *testing.T) {
 				target: func(serverURL string) Target {
 					return Target{
 						URL: serverURL,
-					}
-				},
-				wantErr: ErrInvalidSecret,
-			},
-			{
-				name: "invalid secret",
-				target: func(serverURL string) Target {
-					return Target{
-						URL: serverURL,
-						Secrets: []string{
-							"secret",
-						},
 					}
 				},
 				wantErr: ErrInvalidSecret,

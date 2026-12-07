@@ -12,7 +12,7 @@ const (
 	PhaseFinal = 3
 	// PhaseSwimOff decides between competitors with equal times for a place in the next phase.
 	PhaseSwimOff = 4
-	// PhaseReswim repeats a heat, for example after a technical failure.
+	// PhaseReswim repeats a heat.
 	PhaseReswim = 5
 )
 

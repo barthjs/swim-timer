@@ -87,13 +87,11 @@ func (a *API) apiRoutes(r chi.Router) {
 			}),
 		)
 
-		r.Group(func(r chi.Router) {
-			r.NotFound(a.notFoundResponse)
-			r.MethodNotAllowed(a.methodNotAllowedResponse)
+		r.NotFound(a.notFoundResponse)
+		r.MethodNotAllowed(a.methodNotAllowedResponse)
 
-			r.Get("/meta", a.metaGetHandler)
-			r.Get("/ping", a.pingGetHandler)
-		})
+		r.Get("/meta", a.metaGetHandler)
+		r.Get("/ping", a.pingGetHandler)
 
 		a.authRoutes(r)
 		a.configRoutes(r)
@@ -140,8 +138,7 @@ func (a *API) liveRoutes(r chi.Router) {
 	})
 }
 
-// meetRoutes registers the meet routes under "/meet". The meet data is public, like the overlays,
-// so other programs can read it, while the files it is read from can only be managed with an admin session.
+// meetRoutes registers the meet routes under "/meet".
 func (a *API) meetRoutes(r chi.Router) {
 	r.Route("/meet", func(r chi.Router) {
 		r.Get("/", a.meetOverviewGetHandler)
@@ -195,7 +192,6 @@ func (a *API) recordRoutes(r chi.Router) {
 }
 
 // recordBreakRoutes registers the routes of the records set at the meet under "/record-breaks".
-// They are public like the meet data, while removing them requires an admin session.
 func (a *API) recordBreakRoutes(r chi.Router) {
 	r.Route("/record-breaks", func(r chi.Router) {
 		r.Get("/", a.recordBreakListHandler)
@@ -210,7 +206,6 @@ func (a *API) recordBreakRoutes(r chi.Router) {
 }
 
 // recordTableRoutes registers the routes of the record tables under "/record-tables".
-// The tables are public like the meet data, while managing them requires an admin session.
 func (a *API) recordTableRoutes(r chi.Router) {
 	r.Route("/record-tables", func(r chi.Router) {
 		r.Get("/", a.recordTableListHandler)
@@ -266,7 +261,7 @@ func (a *API) updateRoutes(r chi.Router) {
 	})
 }
 
-// webhookRoutes registers the webhook routes under "/webhooks", which require an admin session.
+// webhookRoutes registers the webhook routes under "/webhooks".
 func (a *API) webhookRoutes(r chi.Router) {
 	r.Route("/webhooks", func(r chi.Router) {
 		r.Use(a.sm.LoadAndSave, a.requireAuthentication)

@@ -51,8 +51,8 @@ var (
 	ErrInvalidSecret = errors.New("webhook: invalid secret")
 	// ErrInvalidURL is returned for a target URL that is malformed or uses a scheme that is not allowed.
 	ErrInvalidURL = errors.New("webhook: invalid url")
-	// ErrUntrustedCertificate is returned when the certificate of a target cannot be verified,
-	// for example because it is self-signed. Target.SkipTLSVerify accepts such a certificate.
+	// ErrUntrustedCertificate is returned when the certificate of a target cannot be verified.
+	// Target.SkipTLSVerify accepts such a certificate.
 	ErrUntrustedCertificate = errors.New("webhook: untrusted certificate")
 	// ErrBlockedAddress is returned when a target resolves to an address in a private or local network
 	// that the allowed networks do not contain.
@@ -65,7 +65,12 @@ var blockedNetworks = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"),
 	// Shared address space of carrier-grade NAT
 	netip.MustParsePrefix("100.64.0.0/10"),
-	netip.MustParsePrefix("255.255.255.255/32"),
+	// Protocol assignments of the IETF, among them the DS-Lite gateway and NAT64 discovery
+	netip.MustParsePrefix("192.0.0.0/24"),
+	// Benchmarking of network devices
+	netip.MustParsePrefix("198.18.0.0/15"),
+	// Reserved for future use, with the limited broadcast at its end
+	netip.MustParsePrefix("240.0.0.0/4"),
 	// NAT64 for a local network, which translates into addresses the guard cannot see
 	netip.MustParsePrefix("64:ff9b:1::/48"),
 }
@@ -266,6 +271,10 @@ func (c *Client) Send(ctx context.Context, target Target, payload Payload) Resul
 	started := time.Now()
 	response, err := client.Do(request)
 	if err != nil {
+		// The error of the client names the whole URL, whose path or query often carries the token of the endpoint
+		if urlErr, ok := errors.AsType[*url.Error](err); ok {
+			err = fmt.Errorf("webhook: request failed: %w", urlErr.Err)
+		}
 		outcome := OutcomeRetry
 		if errors.Is(err, ErrBlockedAddress) {
 			outcome = OutcomeRejected
@@ -337,7 +346,7 @@ func (c *Client) newHTTPClient(skipTLSVerify bool) *http.Client {
 		IdleConnTimeout:     idleConnTimeout,
 		TLSClientConfig: &tls.Config{
 			MinVersion: tls.VersionTLS12,
-			// The admin turns the verification off for a single target, such as one with a self-signed certificate
+			// The admin turns the verification off for a single target
 			InsecureSkipVerify: skipTLSVerify, //nolint:gosec // Only for targets that ask for it with SkipTLSVerify.
 		},
 	}

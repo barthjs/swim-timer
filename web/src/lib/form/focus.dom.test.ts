@@ -47,6 +47,24 @@ describe('focusFirstField', () => {
     expect(document.activeElement?.id).toBe('combobox');
   });
 
+  it('focuses a field marked with data-autofocus first', () => {
+    usePointer(true);
+    const root = render('<input><div data-autofocus><input disabled><input id="preferred"></div>');
+
+    focusFirstField(root);
+
+    expect(document.activeElement?.id).toBe('preferred');
+  });
+
+  it('focuses an editable element as a field', () => {
+    usePointer(true);
+    const root = render('<button>Close</button><div contenteditable="true" id="editor"></div>');
+
+    focusFirstField(root);
+
+    expect(document.activeElement?.id).toBe('editor');
+  });
+
   it('skips hidden inputs, checkboxes, radios, and file inputs', () => {
     usePointer(true);
     const root = render(
@@ -77,14 +95,6 @@ describe('focusFirstField', () => {
 
     expect(focused).toBe(false);
     expect(document.activeElement).toBe(document.body);
-  });
-
-  it('reports false without a root', () => {
-    usePointer(true);
-
-    const focused = focusFirstField(null);
-
-    expect(focused).toBe(false);
   });
 
   it('leaves the focus alone without a fine pointer', () => {

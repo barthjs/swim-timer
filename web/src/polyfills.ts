@@ -1,7 +1,7 @@
-// Polyfills for the overlays, which run in the embedded Chromium 90 of streaming software such as vMix.
+// Polyfills for the overlays, which run in the embedded Chromium 90 of streaming software.
 // The build only transpiles syntax down to that version, it does not add missing APIs.
 
-// Object.hasOwn arrived in Chromium 93. Pinia uses it, for example when a store is patched.
+// Object.hasOwn arrived in Chromium 93, and Pinia uses it.
 // The type of Object declares it, so the check reads it as optional.
 if (typeof (Object as { hasOwn?: unknown }).hasOwn !== 'function') {
   Object.defineProperty(Object, 'hasOwn', {

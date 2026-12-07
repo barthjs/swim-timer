@@ -29,11 +29,13 @@ func (a *API) readUpload(w http.ResponseWriter, r *http.Request, maxSizeMB int, 
 
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		a.failedValidationResponse(w, r, FieldErrors{"file": {
-			{
-				Tag: "required",
+		a.failedValidationResponse(w, r, FieldErrors{
+			"file": {
+				{
+					Tag: "required",
+				},
 			},
-		}})
+		})
 		return nil, "", false
 	}
 	defer func() { _ = file.Close() }()
@@ -44,19 +46,23 @@ func (a *API) readUpload(w http.ResponseWriter, r *http.Request, maxSizeMB int, 
 		return nil, "", false
 	}
 	if int64(len(data)) > maxFile {
-		a.failedValidationResponse(w, r, FieldErrors{"file": {
-			{
-				Tag: "too_large",
+		a.failedValidationResponse(w, r, FieldErrors{
+			"file": {
+				{
+					Tag: "too_large",
+				},
 			},
-		}})
+		})
 		return nil, "", false
 	}
 	if !uploadTypeAllowed(data, allowedTypes) {
-		a.failedValidationResponse(w, r, FieldErrors{"file": {
-			{
-				Tag: "unsupported_type",
+		a.failedValidationResponse(w, r, FieldErrors{
+			"file": {
+				{
+					Tag: "unsupported_type",
+				},
 			},
-		}})
+		})
 		return nil, "", false
 	}
 
@@ -72,11 +78,13 @@ func (a *API) parseMultipartForm(w http.ResponseWriter, r *http.Request, maxByte
 
 	_, bodyTooLarge := errors.AsType[*http.MaxBytesError](err)
 	if bodyTooLarge || errors.Is(err, multipart.ErrMessageTooLarge) {
-		a.failedValidationResponse(w, r, FieldErrors{field: {
-			{
-				Tag: "too_large",
+		a.failedValidationResponse(w, r, FieldErrors{
+			field: {
+				{
+					Tag: "too_large",
+				},
 			},
-		}})
+		})
 		return false
 	}
 

@@ -1,7 +1,7 @@
 import type { RecordTableResponse, RecordTableUpdateRequest } from '@/api/types/recordTable';
 import type { FormRules } from '@/lib/form/validation';
 
-/** And RECORD_TABLE_ABBREVIATION_MAX are the maximum lengths the server accepts. */
+/** The maximum lengths the server accepts for the name and the abbreviation of a record table. */
 export const RECORD_TABLE_NAME_MAX = 100;
 export const RECORD_TABLE_ABBREVIATION_MAX = 10;
 

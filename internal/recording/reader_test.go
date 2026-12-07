@@ -2,21 +2,26 @@ package recording
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
+// recordedAt is the start of the recording the lines below belong to.
+var recordedAt = time.Now().Truncate(time.Second)
+
 // Lines of a recording, as the writer writes them.
-const (
-	sessionLine = `{"type":"session","at":"2026-10-18T09:30:00+02:00","format":1,"version":"1.0.0","source":"device","port":"","baudRate":9600}`
-	meetLine    = `{"type":"meet","at":"2026-10-18T09:30:00.1+02:00","files":[{"name":"LSTSTART","sha256":"00","content":"YQ=="}]}`
-	dataLine    = `{"type":"data","at":"2026-10-18T09:31:00.5+02:00","data":"01 02 08"}`
-	gapLine     = `{"type":"gap","at":"2026-10-18T09:31:01+02:00","droppedBytes":12}`
-	brokenLine  = `{"type":"data","at":"2026-10-18T09:3`
+var (
+	sessionLine = fmt.Sprintf(`{"type":"session","at":%q,"format":1,"version":"1.0.0","source":"device","port":"","baudRate":9600}`, stamp(0))
+	meetLine    = fmt.Sprintf(`{"type":"meet","at":%q,"files":[{"name":"LSTSTART","sha256":"00","content":"YQ=="}]}`, stamp(100*time.Millisecond))
+	dataLine    = fmt.Sprintf(`{"type":"data","at":%q,"data":"01 02 08"}`, stamp(time.Minute+500*time.Millisecond))
+	gapLine     = fmt.Sprintf(`{"type":"gap","at":%q,"droppedBytes":12}`, stamp(time.Minute+time.Second))
+	brokenLine  = dataLine[:len(dataLine)/2]
 )
 
 func TestReader_Next(t *testing.T) {
@@ -129,7 +134,7 @@ func TestReader_Next(t *testing.T) {
 			name: "rejects a data line without data",
 			lines: []string{
 				sessionLine,
-				`{"type":"data","at":"2026-10-18T09:31:00+02:00"}`,
+				fmt.Sprintf(`{"type":"data","at":%q}`, stamp(time.Minute)),
 				dataLine,
 			},
 		},
@@ -137,14 +142,14 @@ func TestReader_Next(t *testing.T) {
 			name: "rejects a gap line without dropped bytes",
 			lines: []string{
 				sessionLine,
-				`{"type":"gap","at":"2026-10-18T09:31:00+02:00"}`,
+				fmt.Sprintf(`{"type":"gap","at":%q}`, stamp(time.Minute)),
 				dataLine,
 			},
 		},
 		{
 			name: "rejects a session line without session data",
 			lines: []string{
-				`{"type":"session","at":"2026-10-18T09:30:00+02:00"}`,
+				fmt.Sprintf(`{"type":"session","at":%q}`, stamp(0)),
 				dataLine,
 			},
 		},
@@ -197,4 +202,9 @@ func types(entries []Entry) []EntryType {
 		result = append(result, entry.Type)
 	}
 	return result
+}
+
+// stamp returns the time of a line at offset from the start of the recording.
+func stamp(offset time.Duration) string {
+	return recordedAt.Add(offset).Format(time.RFC3339Nano)
 }

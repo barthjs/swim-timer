@@ -118,13 +118,13 @@ func NewTimingService(
 	broadcaster broadcaster,
 	device TimingDevice,
 	recorder *recording.Writer,
-	store *store.MeetStore,
+	meets *store.MeetStore,
 	records *RecordBreakService,
 	onPublish func(heat *domain.LiveHeat),
 ) *TimingService {
 	return &TimingService{
 		logger:      logger,
-		store:       store,
+		store:       meets,
 		broadcaster: broadcaster,
 		device:      device,
 		options:     options,

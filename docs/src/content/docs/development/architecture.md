@@ -18,17 +18,13 @@ Requests and commands pass through three layers, and a layer only calls the laye
 | Services | `internal/service`             | Hold the rules and call the stores and the infrastructure packages. |
 | Stores   | `internal/store`               | Read and write the data.                                            |
 
-The services cover auth, configuration, meet data, presets, recordings, the simulator, the timing, updates, and webhooks.
-
-Domain types in `internal/domain` are only used inside the backend. The API reads request types and writes response
-types, so its format does not change when the internal model does.
+Domain types in `internal/domain` are only used inside the backend. The API reads request types
+and writes response types, so its format does not change when the internal model does.
 
 ## Assembly
 
-`internal/app` is the only place that wires the layers and the packages together. It offers building blocks, such as
-the file storage and the stores, and `app.New` assembles the whole server from them. The server and the feature tests
-start the application through `app.New`. A command that needs only some parts builds just those, so it does not open
-the timing system or start the HTTP API.
+`internal/app` is the only place that wires the layers and the packages together. The server and the feature tests
+start the application through `app.New`. A command that needs only some parts builds just those.
 
 The configuration in `internal/config` reads the settings from their sources. The services and the API read
 no configuration themselves. They take their own options, which `internal/app` fills from the configuration.
@@ -71,23 +67,23 @@ Constructors and functions take their parameters in this order:
 6. callbacks, such as a function that stops the application
 7. functional options as the variadic last parameter
 
-Services use the concrete stores. An interface only exists where there are several implementations, such as
-the storage drivers, or where a test replaces something outside the process, such as the timing system.
+Services use the concrete stores. An interface only exists where there are several implementations,
+or where a test replaces something outside the process, such as the timing system.
 
 ## Web interface
 
 The web interface in `web/` is a Vue application with Nuxt UI and Tailwind CSS:
 
-| Folder                                 | Content                                                                       |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| `src/api`                              | The client of the API with one repository per resource.                       |
-| `src/pages`                            | One component per page, with the layouts in `src/layouts`.                    |
-| `src/components`                       | Components by feature, with reusable blocks such as `table` and `form`.       |
-| `src/composables`                      | Reusable logic of the components.                                             |
-| `src/lib`                              | Functions without Vue, such as the targets of the documentation in `docs.ts`. |
-| `src/stores`                           | Pinia stores for state that several pages share.                              |
-| `src/locales`                          | The texts of the interface in every language.                                 |
-| `src/overlay.ts`, `src/OverlayApp.vue` | The entry of the overlays, separate from the web interface.                   |
+| Folder                                 | Content                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| `src/api`                              | The client of the API with one repository per resource.                 |
+| `src/pages`                            | One component per page, with the layouts in `src/layouts`.              |
+| `src/components`                       | Components by feature, with reusable blocks such as `table` and `form`. |
+| `src/composables`                      | Reusable logic of the components.                                       |
+| `src/lib`                              | Functions without Vue.                                                  |
+| `src/stores`                           | Pinia stores for state that several pages share.                        |
+| `src/locales`                          | The texts of the interface in every language.                           |
+| `src/overlay.ts`, `src/OverlayApp.vue` | The entry of the overlays, separate from the web interface.             |
 
 The overlays are a second entry of the same Vite project, without Nuxt UI and Tailwind CSS, since streaming software
 renders them with an old Chromium, see [Browser compatibility](../guides/overlays.md#browser-compatibility). They are
@@ -103,7 +99,7 @@ through the JSON API under `/api`, which the [API reference](/api/) describes. T
 | `changed` | when the meet data, a preset, or the timing status change | the name of the resource and of the changed item               |
 
 - A page reloads once `hello` names another version or other settings, as soon as a reload loses nothing
-  and nobody reads the page, since it is hidden or its route sets `meta.unattended`. Until then it offers the reload,
+  and nobody reads the page, since it is hidden or its route sets `meta.unattended`. Until then, it offers the reload,
   and the next navigation loads a new page. Unsaved changes that `useUnloadGuard` or `useDiscardConfirm` watch,
   and every other `useReloadHold`, keep it from reloading on its own.
 - A page fetches a resource again after `changed` and after every reconnect, since it may have missed a change.

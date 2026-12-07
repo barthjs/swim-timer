@@ -12,8 +12,8 @@ Everything else has a default that suits a typical meet.
 
 The configuration page of the web interface changes every setting. It saves them to the config file,
 and they take effect after Swim-Timer restarts. Settings can also be set in the config file by hand,
-or with environment variables and command-line flags, which take precedence over the file. A field set
-by an environment variable or a flag shows a warning, since saving it in the file has no effect.
+or with environment variables and command-line flags, which take precedence over the file.
+A field set by an environment variable or a flag shows a warning, since saving it in the file has no effect.
 
 [Settings](../reference/settings.md) lists every setting with its environment variable and default.
 

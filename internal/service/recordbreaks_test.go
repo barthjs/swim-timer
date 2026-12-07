@@ -1,6 +1,7 @@
 package service
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -115,8 +116,8 @@ func TestRecordBreakService_Check(t *testing.T) {
 				Time:       6000,
 				Name:       competitor.LastName + ", " + competitor.FirstName,
 				Club:       competitor.AbNat,
-				Date:       "2026-05-01",
-				BirthYear:  2001,
+				Date:       domain.ParseExportDate(input.Event.Date),
+				BirthYear:  birthYear(t, competitor),
 			},
 			Previous: table.Records[0],
 			BrokenAt: breaks[0].BrokenAt,
@@ -352,14 +353,15 @@ func TestRecordBreakService_Check(t *testing.T) {
 		group := testMeetRecord(6100)
 		group.AgeFrom = 30
 		svc := newTestRecordBreakService(t, newTestRecordTable(t, true, group))
-		svc.now = func() time.Time { return time.Date(2031, time.May, 1, 0, 0, 0, 0, time.UTC) }
 		input := testRecordCheck(t, 1, 6000)
 		input.Event.Date = ""
+		checkYear := birthYear(t, input.Lanes[0].Competitor) + 30
+		svc.now = func() time.Time { return time.Date(checkYear, time.May, 1, 0, 0, 0, 0, time.UTC) }
 
 		results, err := svc.Check(t.Context(), input)
 
 		require.NoError(t, err)
-		assert.Len(t, results[1], 1, "the competitor born in 2001 is 30 in the year of the check")
+		assert.Len(t, results[1], 1, "the competitor is 30 in the year of the check")
 	})
 
 	ignored := []struct {
@@ -462,16 +464,18 @@ func TestRecordBreakService_Preview(t *testing.T) {
 	})
 }
 
-// testRecordCheck returns heat of event 7, the 100 m backstroke of the category "O" on 1 May 2026 in a 50 m pool,
-// with a competitor born in 2001 in lane 1 who finished in the given hundredths.
+// testRecordCheck returns heat of event 7, the 100 m backstroke of the category "O" in a 50 m pool,
+// with a competitor in lane 1 who turns 25 in the year of the event and finished in the given hundredths.
 func testRecordCheck(t *testing.T, heat, hundredths int) RecordCheckInput {
 	t.Helper()
 
 	faker := apitest.Faker(t)
+	// The export writes two-digit years, which read as 2000 to 2068
+	day := faker.DateRange(time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2068, 12, 31, 0, 0, 0, 0, time.UTC))
 	return RecordCheckInput{
 		Event: &domain.Event{
 			Number: 7,
-			Date:   "26/05/01",
+			Date:   day.Format("06/01/02"),
 			Distance: &domain.Distance{
 				Length: 100,
 				Relay:  1,
@@ -489,11 +493,20 @@ func testRecordCheck(t *testing.T, heat, hundredths int) RecordCheckInput {
 				Competitor: &domain.Competitor{
 					LastName:  faker.LastName(),
 					FirstName: faker.FirstName(),
-					BirthYear: "2001",
+					BirthYear: strconv.Itoa(day.Year() - 25),
 					AbNat:     faker.Company(),
 					AbCat:     "o",
 				},
 			},
 		},
 	}
+}
+
+// birthYear returns the year of birth of a competitor as a number.
+func birthYear(t *testing.T, competitor *domain.Competitor) int {
+	t.Helper()
+
+	year, err := strconv.Atoi(competitor.BirthYear)
+	require.NoError(t, err)
+	return year
 }

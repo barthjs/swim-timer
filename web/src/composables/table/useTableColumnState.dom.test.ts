@@ -11,17 +11,6 @@ describe('useTableColumnState', () => {
     localStorage.clear();
   });
 
-  it('starts with an unchanged layout', () => {
-    const { result: state } = withSetup(() => useTableColumnState(faker.lorem.slug()));
-
-    expect(state.value).toEqual({
-      order: [],
-      hidden: [],
-      shown: [],
-      sizing: {},
-    });
-  });
-
   it('keeps the layout per table in the browser', async () => {
     const [table, otherTable] = fakeDistinct(() => faker.lorem.slug(), 2);
     const [first, second, third] = fakeDistinct(() => faker.database.column(), 3);

@@ -281,6 +281,21 @@ func TestReader_Rows(t *testing.T) {
 		assert.Equal(t, "äß", rows[0].Values[0])
 	})
 
+	t.Run("drops the apostrophe in front of a formula", func(t *testing.T) {
+		t.Parallel()
+
+		reader, err := NewReader(strings.NewReader("a;b\r\n'=1+2;'text\r\n"), Format{})
+		require.NoError(t, err)
+
+		rows := collectRaw(t, reader)
+
+		require.Len(t, rows, 1)
+		assert.Equal(t, []string{
+			"=1+2",
+			"'text",
+		}, rows[0].Values)
+	})
+
 	t.Run("removes the quotes of a lenient file and keeps a stray quote inside a value", func(t *testing.T) {
 		t.Parallel()
 

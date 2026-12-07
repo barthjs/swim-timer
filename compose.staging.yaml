@@ -7,6 +7,8 @@ services:
     image: ghcr.io/barthjs/swim-timer:staging
     container_name: swim-timer-staging
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - 8080:8080
     devices:

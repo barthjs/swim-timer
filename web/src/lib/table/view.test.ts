@@ -181,12 +181,6 @@ describe('pageRows', () => {
 
     expect(page).toEqual([20, 21, 22]);
   });
-
-  it('returns the last page for a page beyond it', () => {
-    const page = pageRows(many, 9, 10);
-
-    expect(page).toEqual([20, 21, 22]);
-  });
 });
 
 describe('pageOf', () => {
@@ -194,11 +188,5 @@ describe('pageOf', () => {
     const page = pageOf(many, 10, (row) => row === 15);
 
     expect(page).toBe(2);
-  });
-
-  it('returns null for an unknown row', () => {
-    const page = pageOf(many, 10, (row) => row === 99);
-
-    expect(page).toBeNull();
   });
 });

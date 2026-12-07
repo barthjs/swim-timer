@@ -28,7 +28,7 @@ export type WebhookCreateRequest = {
   events: WebhookEvent[];
   enabled: boolean;
   secret: string;
-  // Accepts any certificate of the endpoint, such as a self-signed one
+  // Accepts any certificate of the endpoint
   skipTlsVerify: boolean;
 };
 
@@ -39,7 +39,7 @@ export type WebhookUpdateRequest = {
   events: WebhookEvent[];
   enabled: boolean;
   secret: string;
-  // Accepts any certificate of the endpoint, such as a self-signed one
+  // Accepts any certificate of the endpoint
   skipTlsVerify: boolean;
 };
 
@@ -51,7 +51,7 @@ export type WebhookResponse = {
   enabled: boolean;
   // Only set in the response that created the webhook, since the secret is never shown again
   secret?: string;
-  // Accepts any certificate of the endpoint, such as a self-signed one
+  // Accepts any certificate of the endpoint
   skipTlsVerify: boolean;
   status: WebhookStatusResponse;
 };

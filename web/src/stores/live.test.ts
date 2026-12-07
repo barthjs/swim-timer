@@ -1,9 +1,13 @@
-import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { faker } from '@faker-js/faker';
+import { createPinia, setActivePinia } from 'pinia';
 
 import type { Lane, LiveMessage, LiveHeat } from '@/api/types/live';
 import { useLiveStore } from '@/stores/live';
 import { configureRealtime, useRealtimeStore } from '@/stores/realtime';
+
+/** The time of the server at the first message of a test. */
+const serverStart = faker.date.recent();
 
 /** Records every opened websocket and lets a test drive its events. */
 class FakeWebSocket extends EventTarget {
@@ -127,7 +131,7 @@ describe('useLiveStore', () => {
 
       latestSocket().receive({
         type: 'init',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat(),
       });
 
@@ -138,12 +142,12 @@ describe('useLiveStore', () => {
       useRealtimeStore().connect();
       latestSocket().receive({
         type: 'init',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat(),
       });
       latestSocket().receive({
         type: 'update',
-        serverTime: '2026-10-01T10:00:01Z',
+        serverTime: serverTime(1),
         data: liveHeat({
           heat: 2,
         }),
@@ -160,13 +164,13 @@ describe('useLiveStore', () => {
       store.connect();
       latestSocket().receive({
         type: 'init',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat(),
       });
 
       latestSocket().receive({
         type: 'update',
-        serverTime: '2026-10-01T10:00:01Z',
+        serverTime: serverTime(1),
         data: liveHeat({
           heat: 2,
         }),
@@ -181,7 +185,7 @@ describe('useLiveStore', () => {
 
       latestSocket().receive({
         type: 'init',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat(),
       });
 
@@ -193,7 +197,7 @@ describe('useLiveStore', () => {
       store.connect();
       latestSocket().receive({
         type: 'update',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat({
           status: 'official',
         }),
@@ -203,7 +207,7 @@ describe('useLiveStore', () => {
 
       latestSocket().receive({
         type: 'init',
-        serverTime: '2026-10-01T10:05:00Z',
+        serverTime: serverTime(300),
         data: liveHeat({
           event: 0,
           heat: 0,
@@ -220,7 +224,7 @@ describe('useLiveStore', () => {
       store.connect();
       latestSocket().receive({
         type: 'update',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat({
           status: 'official',
         }),
@@ -229,7 +233,7 @@ describe('useLiveStore', () => {
       vi.advanceTimersByTime(500);
       latestSocket().receive({
         type: 'init',
-        serverTime: '2026-10-01T10:05:00Z',
+        serverTime: serverTime(300),
         data: liveHeat({
           event: 0,
           heat: 0,
@@ -239,7 +243,7 @@ describe('useLiveStore', () => {
 
       latestSocket().receive({
         type: 'update',
-        serverTime: '2026-10-01T10:05:01Z',
+        serverTime: serverTime(301),
         data: liveHeat({
           heat: 2,
           status: 'start',
@@ -255,7 +259,7 @@ describe('useLiveStore', () => {
       store.connect();
       latestSocket().receive({
         type: 'init',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat(),
       });
 
@@ -270,7 +274,7 @@ describe('useLiveStore', () => {
       latestSocket().open();
       latestSocket().receive({
         type: 'init',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat(),
       });
 
@@ -313,7 +317,7 @@ describe('useLiveStore', () => {
 
       latestSocket().receive({
         type: 'update',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat({
           lanes: {
             '1': lane(1, 61230),
@@ -339,7 +343,7 @@ describe('useLiveStore', () => {
 
       latestSocket().receive({
         type: 'update',
-        serverTime: '2026-10-01T10:00:00Z',
+        serverTime: serverTime(0),
         data: liveHeat({
           lanes: {
             '1': lane(1, 0),
@@ -359,10 +363,10 @@ describe('useLiveStore', () => {
       store.connect();
       latestSocket().receive({
         type: 'update',
-        serverTime: '2026-10-01T10:00:10.000Z',
+        serverTime: serverTime(10),
         data: liveHeat({
           status: 'start',
-          startTime: '2026-10-01T10:00:04.000Z',
+          startTime: serverTime(4),
         }),
       });
 
@@ -381,3 +385,8 @@ describe('useLiveStore', () => {
     });
   });
 });
+
+/** Returns the time of the server the given seconds after the first message of a test. */
+function serverTime(seconds: number): string {
+  return new Date(serverStart.getTime() + seconds * 1000).toISOString();
+}

@@ -17,14 +17,14 @@ Each setting is taken from the first source that provides it:
 | 1        | Command-line flag    | Only when actually passed on the command line.                          |
 | 2        | Environment variable | Also populated from a `.env` file in the working directory, if present. |
 | 3        | Config file          | Optional. See below.                                                    |
-| 4        | Built-in default     | Default values.                                                         |
+| 4        | Built-in default     | The default of the setting in the tables below.                         |
 
 Every setting has one name in three forms:
 
 | Form                 | Rule                                         | Example              |
 | -------------------- | -------------------------------------------- | -------------------- |
-| Environment variable | Upper case, words joined by `_`              | `LOG_MAX_AGE_DAYS`   |
 | Command-line flag    | Lower case, words joined by `-`, `--` prefix | `--log-max-age-days` |
+| Environment variable | Upper case, words joined by `_`              | `LOG_MAX_AGE_DAYS`   |
 | Config-file key      | Lower case, nested by section                | `log.max_age_days`   |
 
 Every environment variable also has a `_FILE` variant that names a file holding the value, for example
@@ -46,8 +46,6 @@ or creates `config.yaml` in the first writable of these directories. Saved setti
 | `APP_ENV`            | `production` | Environment (development, staging, production).                       |
 | `APP_LANGUAGE`       | `en`         | Language of the user interface (en, de).                              |
 | `APP_SECRET`         |              | Password of the login, empty allows the login without a password.     |
-
-Secrets such as the password never appear in the logs or in the web interface.
 
 ## Log
 
@@ -126,8 +124,6 @@ The storage contains the AR presets in `presets/`, the meet files in `meet/`, an
 | `THEME_WARNING`      |         | Warning color (hex), empty for the built-in color.   |
 | `THEME_ERROR`        |         | Error color (hex), empty for the built-in color.     |
 | `THEME_NEUTRAL`      |         | Neutral color (hex), empty for the built-in color.   |
-
-The theme colors the web interface.
 
 ## Timing
 

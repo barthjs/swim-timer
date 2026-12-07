@@ -29,7 +29,7 @@ function measureColumns(table: HTMLTableElement, indexes: number[]): number[] {
   const header = table.querySelector<HTMLTableRowElement>('thead > tr');
   if (!header) return [];
 
-  // A row with a cell spanning several columns, such as the empty state, belongs to no column
+  // A row with a cell spanning several columns belongs to no column
   const count = header.children.length;
   const rows = [
     header,

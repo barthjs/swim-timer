@@ -18,6 +18,11 @@ which the gaps of 0.75rem between them reduce by 5.25rem.
   );
 }
 
+/* Digits of equal width, so dates, amounts and times line up in a column. */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 :root:not(.dark) {
   --table-stripe: color-mix(in oklab, var(--ui-color-neutral-200) 55%, var(--ui-bg));
   --table-hover: color-mix(in oklab, var(--ui-color-neutral-300) 65%, var(--ui-bg));

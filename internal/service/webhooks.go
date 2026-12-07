@@ -151,13 +151,13 @@ type webhookTarget struct {
 func NewWebhookService(
 	logger zerolog.Logger,
 	client *webhook.Client,
-	store *store.WebhookStore,
+	webhooks *store.WebhookStore,
 	sample func(event domain.WebhookEvent) any,
 ) *WebhookService {
 	return &WebhookService{
 		logger:  logger,
 		client:  client,
-		store:   store,
+		store:   webhooks,
 		sample:  sample,
 		targets: make(map[string]*webhookTarget),
 	}
@@ -738,7 +738,7 @@ func urlErrorTag(err error) string {
 	}
 }
 
-// sleep waits for d and reports whether ctx is still active afterwards.
+// sleep waits for d and reports whether ctx is still active afterward.
 func sleep(ctx context.Context, d time.Duration) bool {
 	timer := time.NewTimer(d)
 	defer timer.Stop()

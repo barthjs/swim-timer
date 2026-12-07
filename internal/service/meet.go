@@ -79,10 +79,10 @@ type MeetService struct {
 }
 
 // NewMeetService creates a MeetService whose optional onReload runs after every successful reload.
-func NewMeetService(logger zerolog.Logger, broadcaster broadcaster, store *store.MeetStore, onReload func()) *MeetService {
+func NewMeetService(logger zerolog.Logger, broadcaster broadcaster, meets *store.MeetStore, onReload func()) *MeetService {
 	return &MeetService{
 		logger:      logger,
-		store:       store,
+		store:       meets,
 		broadcaster: broadcaster,
 		onReload:    onReload,
 	}

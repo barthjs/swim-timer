@@ -320,7 +320,7 @@
         "missing": "Die Konfigurationsdatei existiert noch nicht und wird beim Speichern angelegt.",
         "none": "Es wurde keine Konfigurationsdatei gefunden. Beim Speichern wird config.yaml im ersten beschreibbaren Konfigurationsverzeichnis angelegt."
       },
-      "loadError": "Die Konfiguration konnte nicht geladen werden.",
+      "loadError": "Die Konfiguration konnte nicht geladen werden",
       "log": {
         "channelBoth": "Standardausgabe und Datei",
         "channelFile": "Datei",
@@ -350,12 +350,12 @@
       },
       "server": {
         "corsAllowCredentialsHint": "Lässt die erlaubten Domains Cookies mitsenden. Erfordert konkrete Domains statt *.",
-        "corsAllowedOriginsHint": "Domains, deren Webseiten die API im Browser aufrufen dürfen, eine pro Zeile.",
+        "corsAllowedOriginsHint": "Domains, deren Webseiten die API im Browser aufrufen dürfen.",
         "corsAllowedOriginsPlaceholder": "https://example.com",
         "hostPlaceholder": "Alle Schnittstellen",
         "sslCertFilePlaceholder": "Selbstsigniertes Zertifikat",
         "sslEnabledHint": "Liefert die Oberfläche über HTTPS aus. Ohne Zertifikatsdateien wird ein selbstsigniertes Zertifikat erzeugt, vor dem Browser warnen.",
-        "trustedProxiesHint": "Proxys, deren Angaben zur Adresse des Aufrufers übernommen werden, als kommagetrennte IP-Adressen oder Netze in CIDR-Schreibweise."
+        "trustedProxiesHint": "Proxys, deren Angaben zur Adresse des Aufrufers übernommen werden, als IP-Adressen oder Netze in CIDR-Schreibweise."
       },
       "source": {
         "badge": {
@@ -381,8 +381,7 @@
       "testConnectionFailure": "Verbindungstest fehlgeschlagen",
       "testConnectionSuccess": "Verbindung erfolgreich",
       "theme": {
-        "default": "Standard",
-        "title": "Farben"
+        "default": "Standard"
       },
       "timing": {
         "baudRateHint": "Übertragungsgeschwindigkeit der seriellen Schnittstelle. Sie muss mit der Einstellung der Zeitmessanlage übereinstimmen.",
@@ -408,7 +407,7 @@
       "title": "Konfiguration",
       "unsavedChanges": "Ungespeicherte Änderungen",
       "webhook": {
-        "allowedNetworksHint": "Private oder lokale Netze, an die Webhooks zugestellt werden dürfen, als kommagetrennte IP-Adressen oder Netze in CIDR-Schreibweise. Leer lassen, um nur an öffentliche Adressen zuzustellen.",
+        "allowedNetworksHint": "Private oder lokale Netze, an die Webhooks zugestellt werden dürfen, als IP-Adressen oder Netze in CIDR-Schreibweise. Leer lassen, um nur an öffentliche Adressen zuzustellen.",
         "events": {
           "heatUpdated": "Aktueller Lauf",
           "heatUpdatedHint": "Jede Änderung des aktuellen Laufs",
@@ -829,12 +828,12 @@
     "latest": "Die installierte Version ist aktuell.",
     "releaseNotes": "Versionshinweise",
     "restarting": "Neustart mit der neuen Version…",
-    "restartTimeout": "Die Anwendung hat sich nicht rechtzeitig mit der neuen Version zurückgemeldet. Den Server prüfen und die Seite neu laden.",
+    "restartTimeout": "Die Anwendung hat sich nicht rechtzeitig mit der neuen Version zurückgemeldet. Prüfe den Server und lade die Seite neu.",
     "title": "Updates",
     "unsupported": {
-      "container": "Die Anwendung läuft in einem Container. Zum Aktualisieren das neue Image laden.",
-      "development_build": "Dieser Build kann sich nicht selbst aktualisieren. Stattdessen ein Release installieren.",
-      "not_writable": "Die Anwendung kann ihre eigene Datei nicht ersetzen. Die neue Version manuell installieren.",
+      "container": "Die Anwendung läuft in einem Container. Lade zum Aktualisieren das neue Image.",
+      "development_build": "Dieser Build kann sich nicht selbst aktualisieren. Installiere stattdessen ein Release.",
+      "not_writable": "Die Anwendung kann ihre eigene Datei nicht ersetzen. Installiere die neue Version manuell.",
       "package_managed": "Die Anwendung wurde über die Paketverwaltung installiert und wird auch darüber aktualisiert."
     }
   },
@@ -900,7 +899,7 @@
     "deliveriesAction": "Zustellungen",
     "edit": "Webhook bearbeiten",
     "editAction": "Bearbeiten",
-    "empty": "Noch keine Webhooks. Ein Webhook sendet die Live-Daten an eine URL, zum Beispiel an eine Website.",
+    "empty": "Noch keine Webhooks. Ein Webhook sendet die Live-Daten an eine URL.",
     "errors": {
       "blocked_address": "Die Adresse liegt in einem privaten oder lokalen Netz, das nicht erlaubt ist.",
       "invalid_secret": "Das Secret ist ungültig.",

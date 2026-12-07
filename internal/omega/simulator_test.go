@@ -182,7 +182,11 @@ func TestSimulator_Run(t *testing.T) {
 					assert.GreaterOrEqual(t, mustTimeMS(t, frame), mustTimeMS(t, laneFrames[rank-1]))
 				}
 			}
-			assert.Equal(t, map[int]bool{3: true, 4: true, 5: true}, lanes)
+			assert.Equal(t, map[int]bool{
+				3: true,
+				4: true,
+				5: true,
+			}, lanes)
 		}
 
 		// Every time is written at the moment it is reached, counted from the start frame
@@ -465,10 +469,10 @@ func mustTimeMS(t *testing.T, frame omega.Frame) int {
 	return ms
 }
 
-// newFakeClock returns a fake clock at a fixed time.
+// newFakeClock creates a fake clock set to the current time.
 func newFakeClock() *fakeClock {
 	return &fakeClock{
-		now: time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC),
+		now: time.Now().UTC(),
 	}
 }
 

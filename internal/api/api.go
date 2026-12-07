@@ -32,8 +32,8 @@ type API struct {
 
 	authService        *service.AuthService
 	configService      *service.ConfigService
-	presetService      *service.PresetService
 	meetService        *service.MeetService
+	presetService      *service.PresetService
 	recordBreakService *service.RecordBreakService
 	recordTableService *service.RecordTableService
 	recordingService   *service.RecordingService
@@ -68,7 +68,8 @@ type Deps struct {
 	Logger  zerolog.Logger
 	// Now is the clock of the API, time.Now when nil.
 	Now func() time.Time
-	WG  *sync.WaitGroup
+	// WG tracks the background work of the requests, so the application waits for it before exiting.
+	WG *sync.WaitGroup
 
 	Health      *health.Checker
 	Hub         *ws.Hub
@@ -77,8 +78,8 @@ type Deps struct {
 
 	AuthService        *service.AuthService
 	ConfigService      *service.ConfigService
-	PresetService      *service.PresetService
 	MeetService        *service.MeetService
+	PresetService      *service.PresetService
 	RecordBreakService *service.RecordBreakService
 	RecordTableService *service.RecordTableService
 	RecordingService   *service.RecordingService
@@ -108,8 +109,8 @@ func New(ctx context.Context, d Deps) *API {
 
 		authService:        d.AuthService,
 		configService:      d.ConfigService,
-		presetService:      d.PresetService,
 		meetService:        d.MeetService,
+		presetService:      d.PresetService,
 		recordBreakService: d.RecordBreakService,
 		recordTableService: d.RecordTableService,
 		recordingService:   d.RecordingService,

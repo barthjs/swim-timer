@@ -250,8 +250,6 @@ func TestUsedLanesMask(t *testing.T) {
 	}
 }
 
-// FuzzEncodeDecode encodes frames with values in the ranges of their fields
-// and checks that decoding returns the same values.
 func FuzzEncodeDecode(f *testing.F) {
 	f.Add(uint8(KindFinish), uint8(4), uint16(12), uint8(2), uint8(1), uint8(5), uint8(4), uint32(125340))
 	f.Add(uint8(KindLoad), uint8(0), uint16(0), uint8(0), uint8(0), uint8(0), uint8(0), uint32(0))

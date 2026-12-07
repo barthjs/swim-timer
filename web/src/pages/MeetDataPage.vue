@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from '@nuxt/ui/composables';
 import type { FileUploadItem } from '@nuxt/ui';
@@ -11,6 +11,7 @@ import { ApiError } from '@/api/client/errors';
 import DocsLink from '@/components/system/DocsLink.vue';
 import { useApiError } from '@/composables/form/useApiError';
 import { useMutation } from '@/composables/form/useMutation';
+import { usePasteUpload } from '@/composables/ui/usePasteUpload';
 
 // The extension the timing software exports its files with. The browser matches it regardless of case.
 const ACCEPTED_FILES = '.txt';
@@ -148,6 +149,16 @@ function onFilesSelected(contents: (File | FileUploadItem)[] | null | undefined)
   if (selected.length) void uploadMany(selected);
 }
 
+const page = useTemplateRef<HTMLElement>('page');
+
+// A pasted file uploads like a dropped one
+usePasteUpload(
+  page,
+  (file) => onFilesSelected([file]),
+  ACCEPTED_FILES,
+  () => !uploadingMany.value,
+);
+
 /** Reports dropped files whose type the upload does not accept, which never reach the server. */
 function onFilesRejected(contents: File[]): void {
   for (const content of contents) {
@@ -157,7 +168,7 @@ function onFilesRejected(contents: File[]): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div ref="page" class="flex flex-col gap-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-1">
         <h1 class="text-highlighted heading-page">{{ t('pages.meetData.title') }}</h1>

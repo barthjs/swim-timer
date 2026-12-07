@@ -59,11 +59,8 @@ const { mutate: save, pending: saving } = useMutation(
     :description="t('pages.records.tables.orderHint')"
   >
     <template #body>
-      <div
-        ref="list"
-        class="border-default divide-default flex flex-col divide-y rounded-md border"
-      >
-        <div
+      <ul ref="list" class="border-default divide-default flex flex-col divide-y rounded-md border">
+        <li
           v-for="(table, index) in order"
           :key="table.id"
           class="bg-default flex items-center gap-3 px-3 py-2"
@@ -82,8 +79,8 @@ const { mutate: save, pending: saving } = useMutation(
             color="neutral"
             variant="subtle"
           />
-        </div>
-      </div>
+        </li>
+      </ul>
     </template>
     <template #footer>
       <div class="flex w-full items-center justify-end gap-2">

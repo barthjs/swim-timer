@@ -87,9 +87,9 @@ type RecordTableService struct {
 
 // NewRecordTableService creates a RecordTableService whose meet data suggests the values of the categories and styles
 // a file of records is mapped onto.
-func NewRecordTableService(store *store.RecordTableStore, meetStore *store.MeetStore) *RecordTableService {
+func NewRecordTableService(recordTables *store.RecordTableStore, meetStore *store.MeetStore) *RecordTableService {
 	return &RecordTableService{
-		store:     store,
+		store:     recordTables,
 		meetStore: meetStore,
 	}
 }

@@ -1,6 +1,7 @@
 import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia';
 import { effectScope, nextTick } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { faker } from '@faker-js/faker';
 
 import type { meetRepository } from '@/api/repositories/meet';
 import type { MeetResponse } from '@/api/types/meet';
@@ -40,8 +41,11 @@ vi.mock('@/stores/realtime', () => ({
   }),
 }));
 
+/** The moment the meet was loaded on the server. */
+const loadedAt = faker.date.recent();
+
 const meet: MeetResponse = {
-  loadedAt: '2026-05-01T08:00:00Z',
+  loadedAt: loadedAt.toISOString(),
   events: [
     {
       number: 1,
@@ -49,7 +53,7 @@ const meet: MeetResponse = {
       phaseName: '',
       heatCount: 1,
       name: 'Event A',
-      date: '2026-05-01',
+      date: loadedAt.toISOString().slice(0, 10),
       time: '10:00',
       distance: null,
       style: null,
@@ -132,7 +136,7 @@ describe('useMeetStore', () => {
     it('keeps only the answer of the latest load', async () => {
       const newer: MeetResponse = {
         ...meet,
-        loadedAt: '2026-05-01T09:00:00Z',
+        loadedAt: new Date(loadedAt.getTime() + 60 * 60 * 1000).toISOString(),
       };
       let resolveOlder: (value: MeetResponse) => void = () => {};
       get.mockImplementationOnce(
@@ -220,7 +224,7 @@ describe('useMeetStore', () => {
       await flush();
       const newer: MeetResponse = {
         ...meet,
-        loadedAt: '2026-05-01T09:00:00Z',
+        loadedAt: new Date(loadedAt.getTime() + 60 * 60 * 1000).toISOString(),
       };
       get.mockResolvedValue(newer);
 

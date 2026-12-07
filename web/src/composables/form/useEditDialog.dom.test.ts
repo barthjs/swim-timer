@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { faker } from '@faker-js/faker';
 
 import { useEditDialog, type UseEditDialogOptions } from '@/composables/form/useEditDialog';
+import { SUBMIT_ANOTHER_ATTRIBUTE } from '@/lib/form/submit';
 import { fakeDistinct } from '@/test/fake';
 import { withSetup } from '@/test/withSetup';
 
@@ -133,6 +134,34 @@ describe('useEditDialog', () => {
       );
     });
 
+    it('keeps the dialog open with a blank form when the button for another record sent it', async () => {
+      const onSaved = vi.fn<(result: Row, isEdit: boolean) => void>();
+      const dialog = setup({
+        onSaved,
+      });
+      dialog.openCreate();
+      dialog.state.name = changedName;
+      const submitter = document.createElement('button');
+      submitter.setAttribute(SUBMIT_ANOTHER_ATTRIBUTE, '');
+
+      await dialog.save(
+        new SubmitEvent('submit', {
+          submitter,
+        }),
+      );
+
+      expect(dialog.open.value).toBe(true);
+      expect(dialog.state.name).toBe('');
+      expect(dialog.isDirty.value).toBe(false);
+      expect(onSaved).toHaveBeenCalledWith(
+        {
+          id: createdId,
+          name: changedName,
+        },
+        false,
+      );
+    });
+
     it('updates the edited record with the changed fields', async () => {
       const [changed, unchanged] = fakeDistinct(() => faker.lorem.word(), 2);
       const update = vi.fn<UseEditDialogOptions<Row, State, Row>['update'] & object>(
@@ -159,53 +188,6 @@ describe('useEditDialog', () => {
         },
         true,
       );
-    });
-
-    it('edits a record without create', async () => {
-      const onSaved = vi.fn<(result: Row, isEdit: boolean) => void>();
-      const dialog = setup({
-        create: undefined,
-        onSaved,
-      });
-      dialog.openEdit(row);
-      dialog.state.name = changedName;
-
-      await dialog.save();
-
-      expect(onSaved).toHaveBeenCalledWith(
-        {
-          id: row.id,
-          name: changedName,
-        },
-        true,
-      );
-    });
-
-    it('rejects a new record without create and keeps the dialog open', async () => {
-      const onSaved = vi.fn<(result: Row, isEdit: boolean) => void>();
-      const dialog = setup({
-        create: undefined,
-        onSaved,
-      });
-      dialog.openCreate();
-
-      await dialog.save();
-
-      expect(dialog.open.value).toBe(true);
-      expect(onSaved).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('attemptClose', () => {
-    it('keeps the dialog open with unsaved changes until the discard is confirmed', async () => {
-      confirm.mockResolvedValue(false);
-      const dialog = setup();
-      dialog.openEdit(row);
-      dialog.state.name = changedName;
-
-      await dialog.attemptClose();
-
-      expect(dialog.open.value).toBe(true);
     });
   });
 

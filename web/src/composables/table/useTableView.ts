@@ -23,7 +23,7 @@ export type TableViewOptions<T, K extends string> = {
   sortable: readonly K[];
   // The value a row is sorted by for a column id
   value: (row: T, id: K) => unknown;
-  // A change of these, for example the filters, returns to the first page
+  // A change of these returns to the first page
   resetOn?: WatchSource;
   // Whether the view is kept in the URL, true by default. A table in a dialog keeps it in memory,
   // so it leaves the view of the table on the page below alone.

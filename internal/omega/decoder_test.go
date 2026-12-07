@@ -282,9 +282,6 @@ func (r endlessReader) Read(p []byte) (int, error) {
 // for example: go test -run='^$' -fuzz=FuzzDecoder -fuzztime=30s ./internal/omega
 // A failing input is stored under testdata/fuzz and replayed by every later test run.
 
-// FuzzDecoder feeds arbitrary bytes to the decoder, as a disturbed serial line could deliver them.
-// The decoder must never panic, must only return frames with a valid structure,
-// whose accessors work on any content, and must never hold more than a part 2 of pending bytes.
 func FuzzDecoder(f *testing.F) {
 	f.Add(finishFrame)
 	f.Add(append(bytes.Clone(startFrame), finishFrame...))

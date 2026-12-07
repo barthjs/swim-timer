@@ -13,7 +13,7 @@ Without meet data, the overlays show the times without names.
 
 1. Export the meet files from the timing system. Swim-Timer reads the files `LSTCAT`, `LSTCONC`, `LSTLONG`,
    `LSTRACE`, `LSTROUND`, `LSTSTART`, and `LSTSTYLE`.
-2. Upload them on the Meet data page. Each file is matched by its name.
+2. Upload them on the Meet data page, or paste a copied file with Ctrl+V. Each file is matched by its name.
 3. Reload the meet data. Every open page and overlay picks up the new data.
 
 Uploading alone does not reload, so several files can be replaced before they are read together. A missing file

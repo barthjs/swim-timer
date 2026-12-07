@@ -2,6 +2,7 @@ package domain
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -129,6 +130,9 @@ func TestEvent_TrimmedTime(t *testing.T) {
 func TestParseExportDate(t *testing.T) {
 	t.Parallel()
 
+	// Two-digit years from 00 to 68 read as 2000 to 2068
+	day := apitest.Faker(t).DateRange(time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2068, 12, 31, 0, 0, 0, 0, time.UTC))
+	exported := day.Format("06/01/02")
 	tests := []struct {
 		name  string
 		value string
@@ -136,13 +140,13 @@ func TestParseExportDate(t *testing.T) {
 	}{
 		{
 			name:  "returns the iso date",
-			value: "26/05/01",
-			want:  "2026-05-01",
+			value: exported,
+			want:  day.Format(time.DateOnly),
 		},
 		{
 			name:  "trims the value",
-			value: " 26/12/31 ",
-			want:  "2026-12-31",
+			value: " " + exported + " ",
+			want:  day.Format(time.DateOnly),
 		},
 		{
 			name:  "returns nothing for an empty value",
@@ -151,13 +155,13 @@ func TestParseExportDate(t *testing.T) {
 		},
 		{
 			name:  "keeps another format",
-			value: "01.05.2026",
-			want:  "01.05.2026",
+			value: day.Format("02.01.2006"),
+			want:  day.Format("02.01.2006"),
 		},
 		{
 			name:  "keeps an invalid date",
-			value: "26/13/01",
-			want:  "26/13/01",
+			value: day.Format("06") + "/13/01",
+			want:  day.Format("06") + "/13/01",
 		},
 	}
 

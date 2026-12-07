@@ -808,8 +808,6 @@ func TestParseTimeMS(t *testing.T) {
 	}
 }
 
-// FuzzParseTimeMS checks the time field parser on arbitrary text. A valid time has the length of the field,
-// lies within a day, and is a multiple of ten milliseconds.
 func FuzzParseTimeMS(f *testing.F) {
 	f.Add("      21.89")
 	f.Add("    1:22.07")

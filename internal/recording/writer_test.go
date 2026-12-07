@@ -22,11 +22,12 @@ func TestFileName(t *testing.T) {
 	t.Run("names the file after the day", func(t *testing.T) {
 		t.Parallel()
 
-		day := time.Date(2026, 10, 18, 23, 59, 0, 0, time.Local)
+		date := apitest.Faker(t).Date()
+		day := time.Date(date.Year(), date.Month(), date.Day(), 23, 59, 0, 0, time.Local)
 
 		got := FileName(day)
 
-		assert.Equal(t, "recording_2026-10-18.jsonl", got)
+		assert.Equal(t, "recording_"+day.Format(time.DateOnly)+".jsonl", got)
 	})
 }
 

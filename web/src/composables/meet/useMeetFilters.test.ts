@@ -1,5 +1,6 @@
 import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { faker } from '@faker-js/faker';
 
 import { EventKind } from '@/lib/meet/meet';
 import { fakeRouter } from '@/test/router';
@@ -19,9 +20,10 @@ describe('useMeetFilters', () => {
 
   describe('filters', () => {
     it('reads the filters from the URL', () => {
+      const day = faker.date.future().toISOString().slice(0, 10);
       fake = fakeRouter({
         q: 'search',
-        days: ['2026-05-01', ''],
+        days: [day, ''],
         styles: 'Breaststroke',
         kind: EventKind.Relay,
         upcoming: '1',
@@ -30,7 +32,7 @@ describe('useMeetFilters', () => {
       const { filters } = useMeetFilters();
 
       expect(filters.query).toBe('search');
-      expect(filters.days).toEqual(['2026-05-01']);
+      expect(filters.days).toEqual([day]);
       expect(filters.styles).toEqual(['Breaststroke']);
       expect(filters.kind).toBe(EventKind.Relay);
       expect(filters.upcomingOnly).toBe(true);

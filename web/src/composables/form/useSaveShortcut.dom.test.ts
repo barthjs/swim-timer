@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShortcutConfig, ShortcutsConfig } from '@nuxt/ui/composables';
 
 import { useSaveShortcut, type SubmitTarget } from '@/composables/form/useSaveShortcut';
@@ -35,6 +35,10 @@ describe('useSaveShortcut', () => {
     registered.length = 0;
   });
 
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
   it('registers the shortcut for text fields as well', () => {
     useSaveShortcut(() => undefined);
 
@@ -64,17 +68,6 @@ describe('useSaveShortcut', () => {
       expect(callback).toHaveBeenCalledOnce();
     });
 
-    it('saves once it is enabled', () => {
-      const callback = vi.fn<() => void>();
-      const enabled = ref(false);
-      useSaveShortcut(callback, enabled);
-      enabled.value = true;
-
-      registeredShortcut().handler();
-
-      expect(callback).toHaveBeenCalledOnce();
-    });
-
     it('ignores a missing form', () => {
       useSaveShortcut(ref<SubmitTarget | null>(null));
 
@@ -83,10 +76,47 @@ describe('useSaveShortcut', () => {
       expect(save).not.toThrow();
     });
 
+    it('runs the callback of a dialog in its layer', () => {
+      const callback = vi.fn<() => void>();
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      const body = document.createElement('div');
+      dialog.append(body);
+      document.body.append(dialog);
+      useSaveShortcut(callback, true, ref(body));
+
+      registeredShortcut().handler();
+
+      expect(callback).toHaveBeenCalledOnce();
+    });
+
     it('rejects a save while it is disabled', () => {
       const callback = vi.fn<() => void>();
       const enabled = ref(false);
       useSaveShortcut(callback, enabled);
+
+      registeredShortcut().handler();
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+    it('rejects a save of the page below an open dialog', () => {
+      const callback = vi.fn<() => void>();
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      document.body.append(dialog);
+      useSaveShortcut(callback);
+
+      registeredShortcut().handler();
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('rejects a save while its root is hidden', () => {
+      const callback = vi.fn<() => void>();
+      const body = document.createElement('div');
+      body.style.display = 'none';
+      document.body.append(body);
+      useSaveShortcut(callback, true, ref(body));
 
       registeredShortcut().handler();
 

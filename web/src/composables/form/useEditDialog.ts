@@ -5,6 +5,7 @@ import { useDiscardConfirm } from '@/composables/form/useDiscardConfirm';
 import type { FormErrorTarget } from '@/composables/form/useFormValidation';
 import { useMutation, type UseMutationOptions } from '@/composables/form/useMutation';
 import type { Paths } from '@/lib/form/path';
+import { submitsAnother } from '@/lib/form/submit';
 
 export type UseEditDialogOptions<TRow, TState extends Record<string, unknown>, TResult> = Pick<
   UseMutationOptions<[], TResult>,
@@ -22,9 +23,9 @@ export type UseEditDialogOptions<TRow, TState extends Record<string, unknown>, T
   ) => Promise<TResult>;
   // The success toast of a new or an edited record
   success?: (isEdit: boolean) => string;
-  // Runs after a successful save, once the dialog is closed
+  // Runs after a successful save, once the dialog is closed or holds the blank form for another record
   onSaved?: (result: TResult, isEdit: boolean) => void | Promise<void>;
-  // Runs whenever the dialog starts, such as to reset parts of the form that are not in the state
+  // Runs whenever the dialog starts
   onStart?: (row: TRow | null) => void;
   // The form that receives the field errors of a 422
   form?: MaybeRefOrGetter<FormErrorTarget | null | undefined>;
@@ -37,6 +38,7 @@ export type UseEditDialogOptions<TRow, TState extends Record<string, unknown>, T
 /**
  * Drives a dialog that creates or edits a record and asks before unsaved changes are dropped,
  * opened with openCreate and openEdit or by the open model and record of a dialog component.
+ * A new record sent with the submit button for another one leaves the dialog open with a blank form.
  */
 export function useEditDialog<TRow, TState extends Record<string, unknown>, TResult>(
   options: UseEditDialogOptions<TRow, TState, TResult>,
@@ -82,12 +84,12 @@ export function useEditDialog<TRow, TState extends Record<string, unknown>, TRes
 
   const success = options.success;
   const {
-    mutate: save,
+    mutate,
     pending: saving,
     error,
     errorMessage,
   } = useMutation(
-    async () => {
+    async (_another: boolean) => {
       if (editing.value !== null && options.update) {
         return options.update(editing.value, state, isFieldDirty);
       }
@@ -100,13 +102,22 @@ export function useEditDialog<TRow, TState extends Record<string, unknown>, TRes
       toast: options.toast,
       onError: options.onError,
       success: success ? () => success(editing.value !== null) : undefined,
-      onSuccess: async (result) => {
+      onSuccess: async (result, another) => {
         const isEdit = editing.value !== null;
-        close();
+        if (another && !isEdit) {
+          start(null);
+        } else {
+          close();
+        }
         await options.onSaved?.(result, isEdit);
       },
     },
   );
+
+  /** Saves the form, and with the submit event of the button for another record starts the next one. */
+  async function save(event?: Event): Promise<TResult | undefined> {
+    return mutate(submitsAnother(event));
+  }
 
   const { openProxy, attemptClose } = useDiscardConfirm(open, isDirty, saving);
 

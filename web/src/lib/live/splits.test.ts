@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { faker } from '@faker-js/faker';
 
 import type { Lane } from '@/api/types/live';
 import { createSplitTracker, heatRun } from '@/lib/live/splits';
@@ -19,8 +20,9 @@ function lane(number: number, time: number): Lane {
   };
 }
 
-const firstStart = '2026-10-01T10:00:00Z';
-const secondStart = '2026-10-01T10:05:00Z';
+const firstStartTime = faker.date.recent();
+const firstStart = firstStartTime.toISOString();
+const secondStart = new Date(firstStartTime.getTime() + 5 * 60 * 1000).toISOString();
 
 describe('heatRun', () => {
   it('returns the heat without a start', () => {

@@ -12,7 +12,7 @@ in the start list, and in the AR overlay. [Records](../concepts/records.md) desc
 
 1. Open the Records page and choose New record table in the menu Record table.
 2. Enter a name and an abbreviation. The abbreviation marks the records of the table on the Records page.
-3. Choose the file. Its encoding and separator are detected.
+3. Choose the file or paste a copied one with Ctrl+V. Its encoding and separator are detected.
 4. Assign a column of the file to every column of a record. Columns with a known name are assigned already.
 5. Translate the values of the file that the record tables or the meet data write differently.
    Common names are translated already.
@@ -23,7 +23,8 @@ failed row with its line, and nothing is imported. [Record files](../reference/r
 the columns and their values.
 
 Import replaces the records of an existing table with the records of a new file. Export downloads a table
-in the format of the record files.
+in the format of the record files. A value that starts like a spreadsheet formula and is no number gets a leading
+apostrophe, which the import removes again.
 
 ## Order of the tables
 

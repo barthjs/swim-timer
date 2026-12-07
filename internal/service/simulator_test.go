@@ -77,7 +77,10 @@ func TestSimulatorService_Run(t *testing.T) {
 			lanes[lane] = true
 		}
 		// Lane 10 is transmitted as the single digit 0
-		assert.Equal(t, map[int]bool{1: true, 0: true}, lanes, "lanes 1 and 10 of phase 2 only")
+		assert.Equal(t, map[int]bool{
+			1: true,
+			0: true,
+		}, lanes, "lanes 1 and 10 of phase 2 only")
 	})
 
 	t.Run("skips withdrawn entries", func(t *testing.T) {

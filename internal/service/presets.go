@@ -19,11 +19,11 @@ type PresetService struct {
 }
 
 // NewPresetService creates a PresetService.
-func NewPresetService(logger zerolog.Logger, broadcaster broadcaster, store *store.PresetStore) *PresetService {
+func NewPresetService(logger zerolog.Logger, broadcaster broadcaster, presets *store.PresetStore) *PresetService {
 	return &PresetService{
 		logger:      logger,
 		broadcaster: broadcaster,
-		store:       store,
+		store:       presets,
 	}
 }
 

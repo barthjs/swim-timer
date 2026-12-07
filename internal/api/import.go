@@ -71,11 +71,13 @@ func (a *API) readImportUpload[T any](w http.ResponseWriter, r *http.Request, ma
 		return nil, req, false
 	}
 	if !slices.Contains(allowedImportUploadExtensions, strings.ToLower(filepath.Ext(filename))) {
-		a.failedValidationResponse(w, r, FieldErrors{"file": {
-			{
-				Tag: "unsupported_type",
+		a.failedValidationResponse(w, r, FieldErrors{
+			"file": {
+				{
+					Tag: "unsupported_type",
+				},
 			},
-		}})
+		})
 		return nil, req, false
 	}
 

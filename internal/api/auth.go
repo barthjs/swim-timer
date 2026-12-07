@@ -47,7 +47,7 @@ type AuthLoginRequest struct {
 //	@Failure		500	{object}	ErrorResponse
 //	@Router			/auth/login [post]
 func (a *API) authLoginHandler(w http.ResponseWriter, r *http.Request) {
-	rateKey := "auth:login:ip:" + r.RemoteAddr
+	rateKey := "auth:login:ip:" + addressKey(r)
 	// The attempt counts before the password check, so parallel requests cannot pass the limit together
 	if !a.enforceRateLimit(w, r, rateKey, loginFailedRateLimit, loginFailedRateLimitWindow) {
 		return

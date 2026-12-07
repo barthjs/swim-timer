@@ -20,6 +20,7 @@ import type { FormErrorTarget } from '@/composables/form/useFormValidation';
 import { useMutation } from '@/composables/form/useMutation';
 import { useValidationMessages } from '@/composables/form/useValidationMessages';
 import { useApiError } from '@/composables/form/useApiError';
+import { usePasteUpload } from '@/composables/ui/usePasteUpload';
 import { FORM_VALIDATE_ON } from '@/lib/form/validation';
 import {
   cleanImportMapping,
@@ -36,7 +37,7 @@ import { isOneOf } from '@/lib/types/guards';
 // The file is previewed as soon as it is chosen, with its encoding and separator detected.
 // The columns of the file are then assigned to the columns of the target in a table,
 // and the values a column with fixed or suggested values reads differently are translated,
-// both starting from the guess of the server. Other fields of the form, such as a name, sit in the #fields slot above the steps
+// both starting from the guess of the server. Other fields of the form sit in the #fields slot above the steps
 // and belong to fields, whose errors the form shows. A failed import lists the failed rows.
 // Closing asks first once a file is chosen or a field changed.
 const props = defineProps<{
@@ -49,7 +50,7 @@ const props = defineProps<{
   columnLabel: (key: string) => string;
   // Describes what a column of the target holds, empty for a column that needs no description
   columnHint?: (key: string) => string;
-  // Describes a value of a column of the target, such as the name of an abbreviation, empty without one
+  // Describes a value of a column of the target, empty without one
   valueLabel?: (key: string, value: string) => string;
   // Reads the start of a file and guesses its mapping, until signal cancels the reading
   read: (file: File, format: TableFormat, signal: AbortSignal) => Promise<ImportPreviewResponse>;
@@ -173,6 +174,11 @@ function onFileSelected(content: File | FileUploadItem | null | undefined): void
   file.value = content instanceof File ? content : null;
   void loadPreview();
 }
+
+const fileArea = useTemplateRef<HTMLElement>('fileArea');
+
+// A pasted file starts the preview like a chosen one
+usePasteUpload(fileArea, onFileSelected, ACCEPTED_FILES);
 
 /** Reports a dropped file whose type the import does not read, which never reaches the server. */
 function onFileRejected(contents: File[]): void {
@@ -403,7 +409,7 @@ const { mutate: save, pending: saving } = useMutation(
   },
 );
 
-const { openProxy, attemptClose } = useDiscardConfirm(open, isDirty, saving);
+const { openProxy } = useDiscardConfirm(open, isDirty, saving);
 
 /** Imports the file once the fields of the form are valid. */
 function onSubmit(): void {
@@ -423,7 +429,6 @@ function onSubmit(): void {
     :loading="saving"
     :disabled="!preview || previewing"
     :ui="{ content: 'sm:max-w-4xl' }"
-    @cancel="attemptClose"
   >
     <UForm
       :id="formId"
@@ -444,17 +449,19 @@ function onSubmit(): void {
         :description="t('import.steps.fileHint')"
       >
         <UFormField name="file" :error="fileError || undefined">
-          <UFileUpload
-            :model-value="file"
-            :accept="ACCEPTED_FILES"
-            :preview="false"
-            icon="i-lucide-file-spreadsheet"
-            :label="file ? file.name : t('import.chooseFile')"
-            :description="t('import.chooseFileHint')"
-            class="min-h-24 w-full"
-            @update:model-value="onFileSelected"
-            @reject="onFileRejected"
-          />
+          <div ref="fileArea">
+            <UFileUpload
+              :model-value="file"
+              :accept="ACCEPTED_FILES"
+              :preview="false"
+              icon="i-lucide-file-spreadsheet"
+              :label="file ? file.name : t('import.chooseFile')"
+              :description="t('import.chooseFileHint')"
+              class="min-h-24 w-full"
+              @update:model-value="onFileSelected"
+              @reject="onFileRejected"
+            />
+          </div>
         </UFormField>
 
         <div class="flex flex-wrap items-center justify-between gap-2">

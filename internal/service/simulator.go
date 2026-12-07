@@ -128,7 +128,7 @@ func (s *SimulatorService) generate(ctx context.Context, w io.Writer) {
 
 	event, eventFound := s.store.GetEvent(s.options.Event)
 
-	// Group the lanes by heat. With the event known, only its phase is replayed.
+	// With the event known, only the heats of its phase are simulated.
 	// Withdrawn entries have no heat and are left out.
 	heatsMap := make(map[int][]int)
 	for _, start := range starts {

@@ -453,7 +453,11 @@ func TestMeetFileListHandler(t *testing.T) {
 
 		response.AssertOK()
 		for i, file := range domain.MeetFiles() {
-			response.AssertJSONPath(strconv.Itoa(i), map[string]any{"file": string(file), "filename": string(file) + ".TXT", "available": true})
+			response.AssertJSONPath(strconv.Itoa(i), map[string]any{
+				"file":      string(file),
+				"filename":  string(file) + ".TXT",
+				"available": true,
+			})
 		}
 	})
 
@@ -465,7 +469,10 @@ func TestMeetFileListHandler(t *testing.T) {
 
 		response.AssertOK().AssertJSONCount("", len(domain.MeetFiles()))
 		for i, file := range domain.MeetFiles() {
-			response.AssertJSONPath(strconv.Itoa(i), map[string]any{"file": string(file), "available": false})
+			response.AssertJSONPath(strconv.Itoa(i), map[string]any{
+				"file":      string(file),
+				"available": false,
+			})
 		}
 	})
 }
@@ -506,7 +513,9 @@ func TestMeetFileSaveHandler(t *testing.T) {
 				name: "missing file",
 				change: func(m *apitest.Multipart, f *gofakeit.Faker) {
 					m.Files = nil
-					m.Fields = map[string]string{"comment": f.Word()}
+					m.Fields = map[string]string{
+						"comment": f.Word(),
+					}
 				},
 				field: "file",
 				tag:   "required",
@@ -644,7 +653,9 @@ func TestMeetFileUploadHandler(t *testing.T) {
 		h := newHarness(t)
 
 		response := h.asAdmin().POST("/api/meet/files", apitest.Multipart{
-			Fields: map[string]string{"comment": h.Faker.Word()},
+			Fields: map[string]string{
+				"comment": h.Faker.Word(),
+			},
 		})
 
 		assertFieldError(t, response, "files", "required")

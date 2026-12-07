@@ -433,11 +433,13 @@ func (a *API) meetFileSaveHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !meetUploadExtensionAllowed(filename) {
-		a.failedValidationResponse(w, r, FieldErrors{"file": {
-			{
-				Tag: "unsupported_type",
+		a.failedValidationResponse(w, r, FieldErrors{
+			"file": {
+				{
+					Tag: "unsupported_type",
+				},
 			},
-		}})
+		})
 		return
 	}
 
@@ -475,11 +477,13 @@ func (a *API) meetFileUploadHandler(w http.ResponseWriter, r *http.Request) {
 
 	headers := r.MultipartForm.File["files"]
 	if len(headers) == 0 {
-		a.failedValidationResponse(w, r, FieldErrors{"files": {
-			{
-				Tag: "required",
+		a.failedValidationResponse(w, r, FieldErrors{
+			"files": {
+				{
+					Tag: "required",
+				},
 			},
-		}})
+		})
 		return
 	}
 
