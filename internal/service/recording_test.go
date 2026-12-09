@@ -30,7 +30,7 @@ func TestRecordingService_List(t *testing.T) {
 
 		ctx := t.Context()
 		recordings, root := newTestRecordingStore(t)
-		stored, err := recordings.Create(ctx, "0"+apitest.Faker(t).LetterN(8)+".jsonl", []byte(testRecording(t)))
+		stored, err := recordings.Create(ctx, "0"+apitest.Faker(t).LetterN(8)+".jsonl", []byte(testRecording(t)), false)
 		require.NoError(t, err)
 		recorder, dir := newStorageRecorder(t, root)
 		svc := NewRecordingService(RecordingOptions{}, recorder, recordings)
@@ -59,7 +59,7 @@ func TestRecordingService_Create(t *testing.T) {
 
 		svc := NewRecordingService(RecordingOptions{}, nil, store.NewRecordingStore(newTestStorage(t)))
 
-		got, err := svc.Create(t.Context(), "../day one.JSONL", []byte(testRecording(t)))
+		got, err := svc.Create(t.Context(), "../day one.JSONL", []byte(testRecording(t)), false)
 
 		require.NoError(t, err)
 		assert.Equal(t, domain.Recording{
@@ -74,7 +74,7 @@ func TestRecordingService_Create(t *testing.T) {
 
 			svc := NewRecordingService(RecordingOptions{}, nil, store.NewRecordingStore(newTestStorage(t)))
 
-			got, err := svc.Create(t.Context(), name, []byte(testRecording(t)))
+			got, err := svc.Create(t.Context(), name, []byte(testRecording(t)), false)
 
 			require.NoError(t, err)
 			assert.True(t, strings.HasPrefix(got.Path, "recordings/recording-"), got.Path)
@@ -106,7 +106,7 @@ func TestRecordingService_Create(t *testing.T) {
 
 			svc := NewRecordingService(RecordingOptions{}, nil, store.NewRecordingStore(newTestStorage(t)))
 
-			_, err := svc.Create(t.Context(), "recording.jsonl", []byte(tt.content))
+			_, err := svc.Create(t.Context(), "recording.jsonl", []byte(tt.content), false)
 
 			assertValidation(t, err, "file", "invalid")
 		})
@@ -117,7 +117,7 @@ func TestRecordingService_Create(t *testing.T) {
 
 		svc := NewRecordingService(RecordingOptions{}, nil, store.NewRecordingStore(newTestStorage(t)))
 
-		_, err := svc.Create(t.Context(), strings.Repeat("a", 300)+".jsonl", []byte(testRecording(t)))
+		_, err := svc.Create(t.Context(), strings.Repeat("a", 300)+".jsonl", []byte(testRecording(t)), false)
 
 		assertValidation(t, err, "file", "invalid")
 	})
@@ -129,7 +129,7 @@ func TestRecordingService_Create(t *testing.T) {
 		recorder, _ := newStorageRecorder(t, root)
 		svc := NewRecordingService(RecordingOptions{}, recorder, recordings)
 
-		_, err := svc.Create(t.Context(), recorder.FileName(), []byte(testRecording(t)))
+		_, err := svc.Create(t.Context(), recorder.FileName(), []byte(testRecording(t)), false)
 
 		assert.ErrorIs(t, err, ErrRecordingInUse)
 	})

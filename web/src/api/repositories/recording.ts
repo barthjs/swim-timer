@@ -9,11 +9,11 @@ export const recordingRepository = {
     });
   },
 
-  /** Uploads a recording. */
-  async create(file: File): Promise<RecordingResponse> {
+  /** Uploads a recording. With replace, it replaces a recording of the same name. */
+  async create(file: File, replace = false): Promise<RecordingResponse> {
     const form = new FormData();
     form.append('file', file);
-    return apiFetch('/recordings', {
+    return apiFetch(replace ? '/recordings?replace=true' : '/recordings', {
       method: 'POST',
       body: form,
       timeout: UPLOAD_TIMEOUT_MS,

@@ -2,58 +2,58 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
-import { presetRepository } from '@/api/repositories/preset';
+import { layoutRepository } from '@/api/repositories/layout';
 import { HeatStatus, type Lane } from '@/api/types/live';
-import type { PresetResponse } from '@/api/types/preset';
+import type { LayoutResponse, TextAnchor } from '@/api/types/layout';
 import ArLaneContent from '@/components/overlay/ArLaneContent.vue';
 import { useRealtimeChange } from '@/composables/realtime/useRealtimeChange';
 import { useRetry } from '@/composables/ui/useRetry';
 import {
   heatLaneNumber,
   laneStyle,
+  layoutLanes,
   liveFirstLane,
-  presetLaneCount,
-  toPixelLane,
-} from '@/lib/preset/lanes';
+  toPixelElement,
+} from '@/lib/layout/lanes';
 import { useLiveStore } from '@/stores/live';
 
 const route = useRoute();
 const liveStore = useLiveStore();
 
-const preset = ref<PresetResponse | null>(null);
-const presetName = computed(() =>
-  typeof route.params.preset === 'string' ? route.params.preset : '',
+const layout = ref<LayoutResponse | null>(null);
+const layoutName = computed(() =>
+  typeof route.params.layout === 'string' ? route.params.layout : '',
 );
 
 // The overlay runs unattended in the streaming software, so it stays empty instead of showing an error
-// and loads the preset again until it arrives, and again whenever it changes on the server.
-const presetLoad = useRetry(
-  async () => presetRepository.get(presetName.value),
+// and loads the layout again until it arrives, and again whenever it changes on the server.
+const layoutLoad = useRetry(
+  async () => layoutRepository.get(layoutName.value),
   (result) => {
-    preset.value = result;
+    layout.value = result;
   },
 );
 
 watch(
-  presetName,
+  layoutName,
   (name) => {
-    preset.value = null;
+    layout.value = null;
     if (name) {
-      presetLoad.start();
+      layoutLoad.start();
       return;
     }
-    presetLoad.stop();
+    layoutLoad.stop();
   },
   {
     immediate: true,
   },
 );
 
-useRealtimeChange('preset', (name) => {
-  if (presetName.value && (name === undefined || name === presetName.value)) presetLoad.start();
+useRealtimeChange('layout', (name) => {
+  if (layoutName.value && (name === undefined || name === layoutName.value)) layoutLoad.start();
 });
 
-// The preset stores the lanes as fractions of the image,
+// The layout stores the lanes as fractions of the image,
 // which the overlay draws at the size of its window, the browser source.
 // A plain resize listener keeps the overlay bundle free of helpers that might need a newer browser.
 const windowSize = reactive({
@@ -79,26 +79,25 @@ onUnmounted(() => {
 // Maps each lane drawn in the editor to its heat lane, see heatLaneNumber
 const activeLanes = computed(() => {
   const state = liveStore.state;
-  if (!preset.value || !state?.status) return [];
+  if (!layout.value || !state?.status) return [];
 
-  const current = preset.value;
-  const laneCount = presetLaneCount(current.lanes);
   const firstLane = liveFirstLane(state);
-  const result: { lane: Lane; style: Record<string, string> }[] = [];
+  const result: {
+    lane: Lane;
+    style: Record<string, string>;
+    textAnchor: TextAnchor;
+    textSize: number;
+  }[] = [];
 
-  for (const [presetLaneKey, presetLane] of Object.entries(current.lanes)) {
-    const heatLane = heatLaneNumber(
-      Number(presetLaneKey),
-      laneCount,
-      firstLane,
-      current.reverseLanes,
-    );
-
-    const lane = state.lanes[String(heatLane)];
+  for (const element of layoutLanes(layout.value.elements)) {
+    if (!element.lane) continue;
+    const lane = state.lanes[String(heatLaneNumber(element.lane.number, firstLane))];
     if (lane) {
       result.push({
         lane,
-        style: laneStyle(toPixelLane(presetLane, windowSize)),
+        style: laneStyle(toPixelElement(element, windowSize)),
+        textAnchor: element.lane.textAnchor,
+        textSize: element.lane.textSize,
       });
     }
   }
@@ -109,15 +108,15 @@ const activeLanes = computed(() => {
 
 <template>
   <div class="canvas">
-    <div v-if="preset && liveStore.state && liveStore.state.status">
+    <div v-if="layout && liveStore.state && liveStore.state.status">
       <div v-for="item in activeLanes" :key="item.lane.number" class="lane" :style="item.style">
         <!-- During the heat, a lane only appears once its competitor has finished. -->
         <Transition name="fold">
           <ArLaneContent
             v-show="liveStore.state.status !== HeatStatus.Start || item.lane.finished"
             :lane="item.lane"
-            :text-anchor="preset.textAnchor"
-            :text-size="preset.textSize"
+            :text-anchor="item.textAnchor"
+            :text-size="item.textSize"
           />
         </Transition>
       </div>

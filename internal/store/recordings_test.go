@@ -18,7 +18,7 @@ func TestRecordingStore_List(t *testing.T) {
 		ctx := t.Context()
 		storage := newTestStorage(t)
 		st := NewRecordingStore(storage)
-		_, err := st.Create(ctx, "valid.jsonl", []byte("x"))
+		_, err := st.Create(ctx, "valid.jsonl", []byte("x"), false)
 		require.NoError(t, err)
 		putFile(t, storage, "recordings/notes.txt", []byte{})
 		putFile(t, storage, "recordings/nested/deep.jsonl", []byte("x"))

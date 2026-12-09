@@ -50,7 +50,7 @@ type RecordBreakResponse struct {
 // recordBreakDeleteHandler removes a record set at the meet.
 //
 //	@Summary		Delete record break
-//	@Description	Removes the record break with the given id, such as after a disqualification. The next heats are checked against the record that stood before it (Admin only).
+//	@Description	Removes the record break with the given id. The next heats are checked against the record that stood before it (Admin only).
 //	@Tags			records
 //	@Param			id	path	string	true	"Record break id"
 //	@Success		204
@@ -71,7 +71,7 @@ func (a *API) recordBreakDeleteHandler(w http.ResponseWriter, r *http.Request) {
 // recordBreakClearHandler removes every record set at the meet.
 //
 //	@Summary		Clear record breaks
-//	@Description	Removes every record break, such as before the next meet (Admin only).
+//	@Description	Removes every record break (Admin only).
 //	@Tags			records
 //	@Success		204
 //	@Failure		401	{object}	ErrorResponse

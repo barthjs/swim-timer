@@ -14,6 +14,16 @@ var (
 	ErrUnreadableFile = errors.New("store: unreadable file")
 )
 
+// ExistsError is returned when a file of the name exists and the call may not replace it.
+type ExistsError struct {
+	Name string
+}
+
+// Error implements the error interface.
+func (e *ExistsError) Error() string {
+	return fmt.Sprintf("store: %q exists", e.Name)
+}
+
 // DataFileError reports a stored file whose content cannot be read.
 // Line and Column are empty if the error concerns the whole file.
 type DataFileError struct {

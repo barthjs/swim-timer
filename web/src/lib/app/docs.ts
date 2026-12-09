@@ -10,7 +10,7 @@ export const DOCS_PAGES = {
   meet: 'guides/meet-data/#meet-overview',
   meetData: 'guides/meet-data/',
   records: 'guides/records/',
-  editor: 'guides/ar-presets/',
+  editor: 'guides/layouts/',
   configApp: 'guides/configuration/',
   configTiming: 'guides/timing-device/',
   configServer: 'guides/access/',

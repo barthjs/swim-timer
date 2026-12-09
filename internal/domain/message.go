@@ -23,7 +23,7 @@ type Resource string
 
 const (
 	ResourceMeet   Resource = "meet"
-	ResourcePreset Resource = "preset"
+	ResourceLayout Resource = "layout"
 	ResourceTiming Resource = "timing"
 )
 

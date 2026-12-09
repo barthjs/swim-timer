@@ -97,7 +97,7 @@ func (a *API) apiRoutes(r chi.Router) {
 		a.configRoutes(r)
 		a.liveRoutes(r)
 		a.meetRoutes(r)
-		a.presetRoutes(r)
+		a.layoutRoutes(r)
 		a.recordRoutes(r)
 		a.recordBreakRoutes(r)
 		a.recordTableRoutes(r)
@@ -166,20 +166,19 @@ func (a *API) meetRoutes(r chi.Router) {
 	})
 }
 
-// presetRoutes registers the AR overlay preset routes under "/presets".
-// Reading is public, since the AR overlay loads its preset without a session.
-func (a *API) presetRoutes(r chi.Router) {
-	r.Route("/presets", func(r chi.Router) {
+// layoutRoutes registers the overlay layout routes under "/layouts".
+func (a *API) layoutRoutes(r chi.Router) {
+	r.Route("/layouts", func(r chi.Router) {
 		r.Use(a.sm.LoadAndSave)
 
-		r.Get("/", a.presetListHandler)
-		r.Get("/{name}", a.presetGetHandler)
+		r.Get("/", a.layoutListHandler)
+		r.Get("/{name}", a.layoutGetHandler)
 
 		r.Group(func(r chi.Router) {
 			r.Use(a.requireAuthentication)
 
-			r.Put("/{name}", a.presetSaveHandler)
-			r.Delete("/{name}", a.presetDeleteHandler)
+			r.Put("/{name}", a.layoutSaveHandler)
+			r.Delete("/{name}", a.layoutDeleteHandler)
 		})
 	})
 }

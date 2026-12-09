@@ -84,11 +84,12 @@ type RecordingResponse struct {
 // recordingCreateHandler stores an uploaded recording.
 //
 //	@Summary		Create recording
-//	@Description	Stores an uploaded recording of the timing data under its sanitized filename. A file that is not a recording is rejected (422), as is the name of the recording being written (409) (Admin only).
+//	@Description	Stores an uploaded recording of the timing data under its sanitized filename. A file that is not a recording is rejected (422), as is the name of the recording being written (409). A recording of the same name is only replaced with replace, otherwise the request fails with 409 naming it (Admin only).
 //	@Tags			recordings
 //	@Accept			multipart/form-data
 //	@Produce		json
 //	@Param			file	formData	file	true	"Recording"
+//	@Param			replace	query		bool	false	"Replace a recording of the same name"
 //	@Success		201		{object}	RecordingResponse
 //	@Failure		400		{object}	ErrorResponse
 //	@Failure		401		{object}	ErrorResponse
@@ -102,8 +103,12 @@ func (a *API) recordingCreateHandler(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	replace, ok := a.readReplace(w, r)
+	if !ok {
+		return
+	}
 
-	recording, err := a.recordingService.Create(r.Context(), filename, data)
+	recording, err := a.recordingService.Create(r.Context(), filename, data, replace)
 	if err != nil {
 		a.respondError(w, r, err)
 		return

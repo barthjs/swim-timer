@@ -7,12 +7,12 @@ const routes: RouteRecordRaw[] = [
     component: OverlayLayout,
     children: [
       {
-        path: 'ar/:preset',
+        path: 'ar/:layout',
         name: 'overlayAr',
         meta: {
           titleKey: 'overlays.ar',
           titleParams: (route) => ({
-            preset: String(route.params.preset),
+            layout: String(route.params.layout),
           }),
         },
         component: async () => import('@/pages/overlays/AROverlay.vue'),

@@ -18,10 +18,10 @@ func TestAnnounceChange(t *testing.T) {
 		t.Parallel()
 		broadcaster := &fakeBroadcaster{}
 
-		announceChange(zerolog.Nop(), broadcaster, domain.ResourcePreset, "main")
+		announceChange(zerolog.Nop(), broadcaster, domain.ResourceLayout, "main")
 
 		require.Equal(t, 1, broadcaster.count())
-		assertChanged(t, broadcaster.messages[0], domain.ResourcePreset, "main")
+		assertChanged(t, broadcaster.messages[0], domain.ResourceLayout, "main")
 	})
 }
 

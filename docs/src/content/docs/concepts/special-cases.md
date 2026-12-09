@@ -33,7 +33,7 @@ the corrected time of that heat.
 ## Lane numbering
 
 A pool numbered 0 to 9 whose lane 0 stays empty for the whole meet is counted from lane 1, since the start list
-never uses lane 0. An AR preset for ten lanes is then shifted by one lane.
+never uses lane 0. A layout for ten lanes is then shifted by one lane.
 
 ## Disqualifications
 

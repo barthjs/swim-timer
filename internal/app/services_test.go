@@ -23,10 +23,10 @@ func TestNewStores(t *testing.T) {
 		stores := app.NewStores(t.Context(), zerolog.Nop(), storage)
 
 		require.NotNil(t, stores.Meet)
-		require.NotNil(t, stores.Preset)
-		presets, err := stores.Preset.List(t.Context())
+		require.NotNil(t, stores.Layout)
+		layouts, err := stores.Layout.List(t.Context())
 		require.NoError(t, err)
-		assert.Empty(t, presets, "a fresh storage holds no presets")
+		assert.Empty(t, layouts, "a fresh storage holds no layouts")
 		assert.Empty(t, stores.Meet.Snapshot().Events, "missing meet files leave the meet data empty")
 		webhooks, err := stores.Webhook.List(t.Context())
 		require.NoError(t, err)

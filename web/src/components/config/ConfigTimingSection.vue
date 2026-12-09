@@ -9,6 +9,8 @@ import ConfigFieldHint from '@/components/config/ConfigFieldHint.vue';
 import { useApiError } from '@/composables/form/useApiError';
 import { CONFIG_LIMITS, useConfigForm } from '@/composables/config/useConfigForm';
 import { useMutation } from '@/composables/form/useMutation';
+import { usePasteUpload } from '@/composables/ui/usePasteUpload';
+import { useReplaceConfirm } from '@/composables/ui/useReplaceConfirm';
 import { countLabel } from '@/lib/form/validation';
 
 // The transmission speeds the timing devices support
@@ -23,7 +25,7 @@ const { state, fieldProps } = useConfigForm();
 const recordings = ref<RecordingResponse[]>([]);
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 
-// A configured recording that is not listed, such as one set in the environment, shows the name in its path
+// A configured recording that is not listed shows the name in its path
 const replayFileName = computed(() => state.timing.replayPath.split('/').pop());
 
 /** Replays no recording. */
@@ -51,8 +53,11 @@ async function loadRecordings(): Promise<void> {
 
 onMounted(loadRecordings);
 
+const { withReplaceConfirm } = useReplaceConfirm();
+
 const { mutate: uploadRecording, pending: uploading } = useMutation(
-  async (file: File) => recordingRepository.create(file),
+  async (file: File) =>
+    withReplaceConfirm(async (replace) => recordingRepository.create(file, replace)),
   {
     loading: () => t('pages.config.timing.recordingUploading'),
     onSuccess: async (recording) => {
@@ -83,6 +88,16 @@ function onRecordingFileChange(event: Event): void {
   input.value = '';
   if (file) void uploadRecording(file);
 }
+
+const library = useTemplateRef<HTMLElement>('library');
+
+// A pasted recording uploads like a chosen one
+usePasteUpload(
+  library,
+  (file) => void uploadRecording(file),
+  '.jsonl',
+  () => !uploading.value,
+);
 </script>
 
 <template>
@@ -201,7 +216,7 @@ function onRecordingFileChange(event: Event): void {
     </div>
 
     <!-- The library is a group of the section, its recordings a list without a box of their own -->
-    <div class="mt-6 flex flex-col gap-3">
+    <div ref="library" class="mt-6 flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <h3 class="text-highlighted heading-card">

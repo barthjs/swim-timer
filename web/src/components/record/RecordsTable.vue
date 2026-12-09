@@ -126,8 +126,16 @@ const filterPills = computed(() => [
 const canReset = computed(() => filters.query !== '' || filterPills.value.length > 0);
 
 /** Clears the search and every filter. */
-function reset(): void {
+function resetAll(): void {
   Object.assign(filters, emptyRecordFilters());
+}
+
+/** Clears every filter and keeps the search. */
+function resetFilters(): void {
+  Object.assign(filters, {
+    ...emptyRecordFilters(),
+    query: filters.query,
+  });
 }
 
 const columns = computed<TableColumn<RecordRow>[]>(() => [
@@ -206,14 +214,14 @@ const columns = computed<TableColumn<RecordRow>[]>(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+  <div class="flex flex-1 flex-col gap-3 lg:min-h-0">
     <TableToolbar
       v-model:search="filters.query"
       :placeholder="t('pages.records.filters.search')"
       :active-filters="filterPills"
       :can-reset="canReset"
       storage-key="records"
-      @reset="reset"
+      @reset="resetAll"
     >
       <template #leading>
         <slot name="leading" />
@@ -303,7 +311,7 @@ const columns = computed<TableColumn<RecordRow>[]>(() => [
         {{ ageLabel(row.original.record) || t('pages.records.ageOpen') }}
       </template>
       <template #time-cell="{ row }">
-        <span class="font-mono tabular-nums">{{ formatRecordTime(row.original.record.time) }}</span>
+        <span class="font-mono">{{ formatRecordTime(row.original.record.time) }}</span>
       </template>
       <template #name-cell="{ row }">
         <span class="text-highlighted">{{ row.original.record.name }}</span>
@@ -332,8 +340,10 @@ const columns = computed<TableColumn<RecordRow>[]>(() => [
         <TableEmpty
           icon="i-lucide-trophy"
           :text="t('pages.records.empty')"
-          :filtered="canReset"
-          @reset="reset"
+          :searched="filters.query !== ''"
+          :filtered="filterPills.length > 0"
+          @reset-filters="resetFilters"
+          @clear-search="filters.query = ''"
         />
       </template>
     </DataTable>

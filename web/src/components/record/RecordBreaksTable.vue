@@ -231,9 +231,7 @@ const columns = computed<TableColumn<RecordBreakResponse>[]>(() => [
       </template>
       <template #time-cell="{ row }">
         <div class="flex items-center gap-2">
-          <span class="font-mono tabular-nums">{{
-            formatRecordTime(row.original.record.time)
-          }}</span>
+          <span class="font-mono">{{ formatRecordTime(row.original.record.time) }}</span>
           <UBadge
             v-if="row.original.equalled"
             :label="t('pages.records.breaks.equalled')"
@@ -244,9 +242,7 @@ const columns = computed<TableColumn<RecordBreakResponse>[]>(() => [
       </template>
       <template #previous-cell="{ row }">
         <div class="flex min-w-0 items-center gap-2">
-          <span class="font-mono tabular-nums">{{
-            formatRecordTime(row.original.previous.time)
-          }}</span>
+          <span class="font-mono">{{ formatRecordTime(row.original.previous.time) }}</span>
           <span class="text-muted truncate">{{ row.original.previous.name }}</span>
         </div>
       </template>
@@ -258,8 +254,8 @@ const columns = computed<TableColumn<RecordBreakResponse>[]>(() => [
         <TableEmpty
           icon="i-lucide-medal"
           :text="t('pages.records.breaks.empty')"
-          :filtered="!!search"
-          @reset="search = ''"
+          :searched="!!search"
+          @clear-search="search = ''"
         />
       </template>
     </DataTable>

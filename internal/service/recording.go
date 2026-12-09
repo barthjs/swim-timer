@@ -85,10 +85,11 @@ func (s *RecordingService) List(ctx context.Context) ([]domain.Recording, error)
 	return recordings, nil
 }
 
-// Create stores data as a recording under the sanitized filename of the upload with the .jsonl extension, replacing a recording of the same name.
+// Create stores data as a recording under the sanitized filename of the upload with the .jsonl extension.
+// A recording of the same name is only replaced with replace, otherwise it fails with an ExistsError.
 // Data that is not a readable recording and a name that cannot be stored fail with a validation error of the file,
 // the name of the recording being written fails with ErrRecordingInUse.
-func (s *RecordingService) Create(ctx context.Context, filename string, data []byte) (domain.Recording, error) {
+func (s *RecordingService) Create(ctx context.Context, filename string, data []byte, replace bool) (domain.Recording, error) {
 	if !readable(data) {
 		return domain.Recording{}, apperr.NewValidationError("file", "invalid")
 	}
@@ -106,7 +107,7 @@ func (s *RecordingService) Create(ctx context.Context, filename string, data []b
 		return domain.Recording{}, ErrRecordingInUse
 	}
 
-	stored, err := s.store.Create(ctx, name, data)
+	stored, err := s.store.Create(ctx, name, data, replace)
 	if errors.Is(err, store.ErrInvalidName) {
 		// A name that is still too long after sanitizing cannot be stored
 		return domain.Recording{}, apperr.NewValidationError("file", "invalid")

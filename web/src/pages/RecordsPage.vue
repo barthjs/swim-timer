@@ -139,7 +139,7 @@ const { mutate: reload, pending: reloading } = useMutation(
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 lg:min-h-0 lg:flex-1">
+  <div class="flex flex-1 flex-col gap-4 lg:min-h-0">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <div class="flex items-center gap-1">
         <h1 class="text-highlighted heading-page">{{ t('pages.records.title') }}</h1>

@@ -96,7 +96,7 @@ through the JSON API under `/api`, which the [API reference](/api/) describes. T
 | --------- | --------------------------------------------------------- | -------------------------------------------------------------- |
 | `hello`   | on connect                                                | the version and a hash of the settings the web interface reads |
 | `health`  | on connect and when the timing device connects or drops   | the state of every dependency, as `/readyz` names it           |
-| `changed` | when the meet data, a preset, or the timing status change | the name of the resource and of the changed item               |
+| `changed` | when the meet data, a layout, or the timing status change | the name of the resource and of the changed item               |
 
 - A page reloads once `hello` names another version or other settings, as soon as a reload loses nothing
   and nobody reads the page, since it is hidden or its route sets `meta.unattended`. Until then, it offers the reload,
@@ -107,6 +107,24 @@ through the JSON API under `/api`, which the [API reference](/api/) describes. T
   that returns. A navigation that finds a module of an older build missing loads its target as a new page.
 - A navigation without an answer from the server, or with a gateway error of a reverse proxy in front of it,
   shows the offline page of the service worker, which tries again every 10 seconds.
+
+### Editor
+
+The editor is built from blocks in `components/editor`, `composables/editor`, and `lib/editor`.
+The layout editor describes each kind of object in `LAYOUT_KINDS` of `lib/layout/lanes.ts`
+by the type `ElementKind` of `lib/editor/kinds.ts`, and the blocks ask the kind instead of the object:
+
+| Field        | Meaning                                                                              |
+| ------------ | ------------------------------------------------------------------------------------ |
+| `shape`      | `box` with position, size, and rotation, or `quad` with four free corners            |
+| `transforms` | What the editor offers beside moving: `resize`, `rotate`, and `distort` for a `quad` |
+| `groupable`  | Whether an object of the kind may stand in a group                                   |
+| `count`      | An optional minimum and maximum per page or per document                             |
+| `icon`       | The Lucide icon in the tool column, the layers, and the properties                   |
+
+The lane numbers are a sequence of `lib/editor/sequence.ts`, which numbers objects from 1 without gaps
+apart from their order in the layout. `sharedData` of `lib/editor/shared.ts` lets the properties edit the data
+of several lanes together, and `rowCells` of `lib/editor/placement.ts` places the lanes of a new layout.
 
 ## Translations
 

@@ -218,8 +218,8 @@ const columns = computed<TableColumn<WebhookDeliveryResponse>[]>(() => [
             <TableEmpty
               icon="i-lucide-history"
               :text="t('webhook.deliveries.empty')"
-              :filtered="!!search"
-              @reset="search = ''"
+              :searched="!!search"
+              @clear-search="search = ''"
             />
           </template>
         </DataTable>

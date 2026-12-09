@@ -156,6 +156,21 @@ func TestRecordingCreateHandler(t *testing.T) {
 		assert.Equal(t, upload.Files[0].Content, stored)
 	})
 
+	t.Run("replaces a recording of the same name with replace", func(t *testing.T) {
+		t.Parallel()
+		h := newHarness(t)
+		client := h.asAdmin()
+		upload := newRecordingUpload(t, h.Faker)
+		client.POST("/api/recordings", upload).AssertCreated()
+		upload.Files[0].Content = newRecordingUpload(t, h.Faker).Files[0].Content
+
+		client.POST("/api/recordings?replace=true", upload).AssertCreated()
+
+		stored, err := media.ReadAll(t.Context(), h.Storage, "recordings/"+upload.Files[0].Name)
+		require.NoError(t, err)
+		assert.Equal(t, upload.Files[0].Content, stored)
+	})
+
 	t.Run("rejects invalid input", func(t *testing.T) {
 		t.Parallel()
 
@@ -230,6 +245,38 @@ func TestRecordingCreateHandler(t *testing.T) {
 		response := h.asAdmin().POST("/api/recordings", upload)
 
 		response.AssertStatus(http.StatusConflict).AssertJSONPath("code", "conflict")
+	})
+
+	t.Run("rejects an invalid replace parameter", func(t *testing.T) {
+		t.Parallel()
+		h := newHarness(t, withConfig(func(cfg *config.Config) {
+			cfg.Timing.Recording = false
+		}))
+		client := h.asAdmin()
+
+		response := client.POST("/api/recordings?replace="+h.Faker.LetterN(6), newRecordingUpload(t, h.Faker))
+
+		response.AssertBadRequest()
+		client.GET("/api/recordings").AssertOK().AssertJSONCount("", 0)
+	})
+
+	t.Run("keeps a recording of the same name without replace and names it", func(t *testing.T) {
+		t.Parallel()
+		h := newHarness(t)
+		client := h.asAdmin()
+		upload := newRecordingUpload(t, h.Faker)
+		original := upload.Files[0].Content
+		client.POST("/api/recordings", upload).AssertCreated()
+		upload.Files[0].Content = newRecordingUpload(t, h.Faker).Files[0].Content
+
+		response := client.POST("/api/recordings", upload)
+
+		response.AssertStatus(http.StatusConflict).
+			AssertJSONPath("code", "exists").
+			AssertJSONPath("name", upload.Files[0].Name)
+		stored, err := media.ReadAll(t.Context(), h.Storage, "recordings/"+upload.Files[0].Name)
+		require.NoError(t, err)
+		assert.Equal(t, original, stored)
 	})
 }
 

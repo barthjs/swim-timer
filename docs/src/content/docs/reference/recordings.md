@@ -17,7 +17,7 @@ With `TIMING_RECORDING` on, Swim-Timer records the data of the timing system in 
 - Only the `local` storage driver records, since a recording grows while it runs.
 - A replay is not recorded. The heats the simulator generates are recorded and marked as such.
 - If the disk cannot keep up, data is dropped, and the recording notes how many bytes are missing at that point.
-- An upload replaces a recording of the same name, except the one being written.
+- An upload of a name that exists asks before it replaces that recording. The one being written cannot be replaced.
 - Neither the recording being written nor the replayed one can be deleted.
 
 ## Replay

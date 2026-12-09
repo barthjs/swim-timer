@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import { presetRepository } from '@/api/repositories/preset';
+import { layoutRepository } from '@/api/repositories/layout';
 import { useApiError } from '@/composables/form/useApiError';
 import { useHeatLabel } from '@/composables/live/useHeatLabel';
 import OverlayLinks, { type OverlayLink } from '@/components/overlay/OverlayLinks.vue';
@@ -20,7 +20,7 @@ const { heatLabel: formatHeat } = useHeatLabel();
 const liveStore = useLiveStore();
 const timingStore = useTimingStore();
 
-const presetNames = ref<string[]>([]);
+const layoutNames = ref<string[]>([]);
 const loadFailed = ref(false);
 const loadError = ref<unknown>(null);
 
@@ -29,7 +29,7 @@ onMounted(async () => {
   timingStore.start();
 
   try {
-    presetNames.value = await presetRepository.list();
+    layoutNames.value = await layoutRepository.list();
   } catch (err) {
     loadFailed.value = true;
     loadError.value = err;
@@ -84,11 +84,11 @@ const overlayLinks = computed<OverlayLink[]>(() => [
 ]);
 
 const arLinks = computed<OverlayLink[]>(() =>
-  presetNames.value.map((preset) => ({
+  layoutNames.value.map((layout) => ({
     label: t('overlays.ar', {
-      preset,
+      layout,
     }),
-    path: `/overlays/ar/${encodeURIComponent(preset)}`,
+    path: `/overlays/ar/${encodeURIComponent(layout)}`,
   })),
 );
 

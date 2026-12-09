@@ -54,7 +54,7 @@ func writeRawRecording(t *testing.T, content string) *store.RecordingStore {
 	t.Helper()
 
 	recordings := store.NewRecordingStore(newTestStorage(t))
-	_, err := recordings.Create(t.Context(), testReplayName, []byte(content))
+	_, err := recordings.Create(t.Context(), testReplayName, []byte(content), false)
 	require.NoError(t, err)
 	return recordings
 }

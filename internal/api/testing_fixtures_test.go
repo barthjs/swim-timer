@@ -277,66 +277,72 @@ func (m meetFixture) csv() map[domain.MeetFile]string {
 	}
 }
 
-// newPresetSaveRequest returns a valid preset with random lanes.
-func newPresetSaveRequest(f *gofakeit.Faker, opts ...func(*api.PresetSaveRequest)) api.PresetSaveRequest {
+// newLayoutSaveRequest returns a valid layout with random lanes stacked from the top.
+func newLayoutSaveRequest(f *gofakeit.Faker, opts ...func(*api.LayoutSaveRequest)) api.LayoutSaveRequest {
 	description := f.LoremIpsumSentence(6)
 	laneCount := f.IntRange(2, 10)
 	left := f.Float64Range(0, 0.2)
 	right := left + f.Float64Range(0.3, 0.7)
 	height := f.Float64Range(0.02, 0.07)
+	anchor := domain.TextAnchor(f.RandomString([]string{
+		string(domain.TextAnchorLeft),
+		string(domain.TextAnchorRight),
+	}))
 
-	lanes := make(map[string]api.PresetLaneRequest, laneCount)
+	elements := make([]api.LayoutElementRequest, 0, laneCount)
 	for lane := 1; lane <= laneCount; lane++ {
 		top := 0.01 + float64(lane-1)*(height+0.005)
-		lanes[strconv.Itoa(lane)] = api.PresetLaneRequest{
-			TL: api.PresetPointRequest{
-				X: left,
-				Y: top,
-			},
-			TR: api.PresetPointRequest{
-				X: right,
-				Y: top,
-			},
-			BR: api.PresetPointRequest{
-				X: right,
-				Y: top + height,
-			},
-			BL: api.PresetPointRequest{
-				X: left,
-				Y: top + height,
-			},
+		elements = append(elements, api.LayoutElementRequest{
+			ID:     f.LetterN(16),
+			Kind:   string(domain.LayoutElementLane),
 			Locked: f.Bool(),
-		}
+			TL: api.LayoutPointRequest{
+				X: left,
+				Y: top,
+			},
+			TR: api.LayoutPointRequest{
+				X: right,
+				Y: top,
+			},
+			BR: api.LayoutPointRequest{
+				X: right,
+				Y: top + height,
+			},
+			BL: api.LayoutPointRequest{
+				X: left,
+				Y: top + height,
+			},
+			Lane: &api.LayoutLaneRequest{
+				Number:     lane,
+				TextSize:   f.IntRange(10, 100),
+				TextAnchor: anchor,
+			},
+		})
 	}
 
-	preset := api.PresetSaveRequest{
-		Name:         presetName(f),
-		Description:  &description,
-		FrameWidth:   f.IntRange(640, 3840),
-		FrameHeight:  f.IntRange(360, 2160),
-		TextSize:     f.IntRange(10, 100),
-		LaneGap:      f.IntRange(0, 100),
-		ReverseLanes: f.Bool(),
-		TextAnchor: f.RandomString([]string{
-			string(domain.TextAnchorLeft),
-			string(domain.TextAnchorRight),
-		}),
-		Lanes: lanes,
+	layout := api.LayoutSaveRequest{
+		Name:        layoutName(f),
+		Description: &description,
+		Frame: api.LayoutFrameRequest{
+			Width:  f.IntRange(640, 3840),
+			Height: f.IntRange(360, 2160),
+		},
+		Elements: elements,
 	}
 	for _, opt := range opts {
-		opt(&preset)
+		opt(&layout)
 	}
-	return preset
+	return layout
 }
 
-// presetName returns a name that addresses a preset file, so it holds no path separator.
-func presetName(f *gofakeit.Faker) string {
+// layoutName returns a name that addresses a layout file, so it holds no path separator.
+func layoutName(f *gofakeit.Faker) string {
 	return f.Noun() + "-" + f.LetterN(6)
 }
 
-// presetPath returns the API path of a preset.
-func presetPath(name string) string {
-	return "/api/presets/" + url.PathEscape(name)
+// layoutPath returns the API path of a layout.
+func layoutPath(name string) string {
+	return "/api/layouts/" + url.PathEscape(name)
 }
 
 // storeRecording uploads a recording with a random name and returns it.

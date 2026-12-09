@@ -77,15 +77,28 @@ func (s *RecordingStore) Get(ctx context.Context, p string) (io.ReadCloser, erro
 	return reader, nil
 }
 
-// Create writes data as the recording with the given name, replacing an existing one.
+// Create writes data as the recording with the given name.
+// An existing recording is only replaced with replace, otherwise it fails with an ExistsError.
 // A name that cannot address a recording file fails with ErrInvalidName.
-func (s *RecordingStore) Create(ctx context.Context, name string, data []byte) (domain.Recording, error) {
+func (s *RecordingStore) Create(ctx context.Context, name string, data []byte, replace bool) (domain.Recording, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	p, err := s.Path(name)
 	if err != nil {
 		return domain.Recording{}, err
+	}
+
+	if !replace {
+		exists, err := s.storage.Exists(ctx, p)
+		if err != nil {
+			return domain.Recording{}, fmt.Errorf("store: checking recording %q: %w", name, err)
+		}
+		if exists {
+			return domain.Recording{}, &ExistsError{
+				Name: name,
+			}
+		}
 	}
 
 	if err := s.storage.Put(ctx, p, bytes.NewReader(data), int64(len(data))); err != nil {

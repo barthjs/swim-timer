@@ -24,5 +24,5 @@ The replay uses the loaded meet data. Upload the meet files of the recorded meet
 Swim-Timer records the data of the timing system by default, one file per day in the folder `recordings`
 of the storage. The recording only works with the local storage and never delays the overlays.
 
-The Timing section of the configuration page lists the recordings. A recording can be uploaded, chosen for the replay,
-downloaded as it is or as a [table for analysis](../reference/recordings.md#table-for-analysis), and deleted.
+The Timing section of the configuration page lists the recordings. A recording can be uploaded or pasted with Ctrl+V,
+chosen for the replay, downloaded as it is or as a [table for analysis](../reference/recordings.md#table-for-analysis), and deleted.

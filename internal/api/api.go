@@ -32,8 +32,8 @@ type API struct {
 
 	authService        *service.AuthService
 	configService      *service.ConfigService
+	layoutService      *service.LayoutService
 	meetService        *service.MeetService
-	presetService      *service.PresetService
 	recordBreakService *service.RecordBreakService
 	recordTableService *service.RecordTableService
 	recordingService   *service.RecordingService
@@ -78,8 +78,8 @@ type Deps struct {
 
 	AuthService        *service.AuthService
 	ConfigService      *service.ConfigService
+	LayoutService      *service.LayoutService
 	MeetService        *service.MeetService
-	PresetService      *service.PresetService
 	RecordBreakService *service.RecordBreakService
 	RecordTableService *service.RecordTableService
 	RecordingService   *service.RecordingService
@@ -109,8 +109,8 @@ func New(ctx context.Context, d Deps) *API {
 
 		authService:        d.AuthService,
 		configService:      d.ConfigService,
+		layoutService:      d.LayoutService,
 		meetService:        d.MeetService,
-		presetService:      d.PresetService,
 		recordBreakService: d.RecordBreakService,
 		recordTableService: d.RecordTableService,
 		recordingService:   d.RecordingService,

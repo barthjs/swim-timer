@@ -44,7 +44,7 @@ func TestRequestID(t *testing.T) {
 		h := newHarness(t)
 		id := h.Faker.UUID()
 
-		h.asAdmin().WithHeader("X-Request-ID", id).PUT(presetPath(h.Faker.LetterN(8)), api.PresetSaveRequest{}).
+		h.asAdmin().WithHeader("X-Request-ID", id).PUT(layoutPath(h.Faker.LetterN(8)), api.LayoutSaveRequest{}).
 			AssertUnprocessable().
 			AssertJSONPath("requestId", id)
 	})

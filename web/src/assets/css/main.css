@@ -26,7 +26,7 @@ only emits theme variables that a utility class uses, while Nuxt UI references t
 
 @theme {
   /*
-  The lane outlines of the preset editor. They are drawn over a camera image or a transparent
+  The lane outlines of the layout editor. They are drawn over a camera image or a transparent
   browser source, so they need strong, fixed colors that stand out from any background.
   */
   --color-editor-lane: rgb(234 179 8);
@@ -36,7 +36,7 @@ only emits theme variables that a utility class uses, while Nuxt UI references t
   --color-editor-handle: rgb(255 255 255);
   --color-editor-label-outline: rgb(0 0 0 / 0.7);
 
-  /* The grid of the preset editor, which has to stay visible on a dark page as well. */
+  /* The grid of the layout editor, which has to stay visible on a dark page as well. */
   --color-editor-grid: color-mix(in srgb, var(--ui-text-muted) 35%, transparent);
 
   /*
@@ -47,7 +47,7 @@ only emits theme variables that a utility class uses, while Nuxt UI references t
   --grid-template-columns-import-values: minmax(0, 1fr) auto minmax(0, 1.6fr);
 }
 
-/* The canvas of the preset editor leaves room for the fields around it. */
-@utility max-h-canvas {
-  max-height: 80vh;
+/* The canvas of the layout editor leaves room for the fields around it. */
+@utility h-canvas {
+  height: 60vh;
 }

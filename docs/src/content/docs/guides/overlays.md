@@ -18,7 +18,7 @@ adds as browser sources. They fill the browser source at any size and update liv
 | AR         | Name, rank, and time of each swimmer on the lanes of the camera image.      |
 
 The dashboard lists every overlay with its URL. There is one lane overlay per lane of the live heat
-and one AR overlay per [AR preset](./ar-presets.md).
+and one AR overlay per [layout](./layouts.md).
 
 ## Adding an overlay
 

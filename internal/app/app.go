@@ -102,7 +102,7 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 
 	stores := NewStores(ctx, logger, in.Storage)
 	meetStore := stores.Meet
-	presetStore := stores.Preset
+	layoutStore := stores.Layout
 	recordingStore := stores.Recording
 
 	// The device reports every opened and closed port, so the clients learn the state of the dependencies without polling.
@@ -173,8 +173,8 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 			FilePath: deps.ConfigFilePath,
 			Sources:  deps.ConfigSources,
 		}),
+		LayoutService:      service.NewLayoutService(logger, a.hub, layoutStore),
 		MeetService:        meetService,
-		PresetService:      service.NewPresetService(logger, a.hub, presetStore),
 		RecordBreakService: recordBreakService,
 		RecordTableService: service.NewRecordTableService(stores.RecordTable, meetStore),
 		RecordingService:   service.NewRecordingService(recordingOptions(cfg.Timing), in.Recorder, recordingStore),

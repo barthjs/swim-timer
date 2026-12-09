@@ -12,7 +12,7 @@ import (
 // Stores holds the stores of the application, all reading from the same file storage.
 type Stores struct {
 	Meet        *store.MeetStore
-	Preset      *store.PresetStore
+	Layout      *store.LayoutStore
 	RecordBreak *store.RecordBreakStore
 	RecordTable *store.RecordTableStore
 	Recording   *store.RecordingStore
@@ -32,7 +32,7 @@ func NewStores(ctx context.Context, logger zerolog.Logger, storage media.Storage
 	}
 	return Stores{
 		Meet:        meetStore,
-		Preset:      store.NewPresetStore(storage),
+		Layout:      store.NewLayoutStore(storage),
 		RecordBreak: store.NewRecordBreakStore(storage),
 		RecordTable: recordTableStore,
 		Recording:   store.NewRecordingStore(storage),

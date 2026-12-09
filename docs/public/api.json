@@ -262,6 +262,188 @@
                 }
             }
         },
+        "/layouts": {
+            "get": {
+                "description": "Returns the names of all overlay layouts.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "layouts"
+                ],
+                "summary": "List layouts",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/layouts/{name}": {
+            "get": {
+                "description": "Returns the overlay layout with the given name.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "layouts"
+                ],
+                "summary": "Get layout",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Layout name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LayoutResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "description": "Creates or replaces the overlay layout with the given name, which has to match the name in the body (Admin only).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "layouts"
+                ],
+                "summary": "Save layout",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Layout name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Layout",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LayoutSaveRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LayoutResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/ValidationErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "description": "Deletes the overlay layout with the given name (Admin only).",
+                "tags": [
+                    "layouts"
+                ],
+                "summary": "Delete layout",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Layout name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/live": {
             "get": {
                 "description": "Returns the heat the timing device currently reports. Overlays receive every change of it through the websocket at /api/ws.",
@@ -713,188 +895,6 @@
                 }
             }
         },
-        "/presets": {
-            "get": {
-                "description": "Returns the names of all AR overlay presets.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "presets"
-                ],
-                "summary": "List presets",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/presets/{name}": {
-            "get": {
-                "description": "Returns the AR overlay preset with the given name.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "presets"
-                ],
-                "summary": "Get preset",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Preset name",
-                        "name": "name",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/PresetResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "SessionAuth": []
-                    }
-                ],
-                "description": "Creates or replaces the AR overlay preset with the given name, which has to match the name in the body (Admin only).",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "presets"
-                ],
-                "summary": "Save preset",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Preset name",
-                        "name": "name",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Preset",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/PresetSaveRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/PresetResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "422": {
-                        "description": "Unprocessable Entity",
-                        "schema": {
-                            "$ref": "#/definitions/ValidationErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "security": [
-                    {
-                        "SessionAuth": []
-                    }
-                ],
-                "description": "Deletes the AR overlay preset with the given name (Admin only).",
-                "tags": [
-                    "presets"
-                ],
-                "summary": "Delete preset",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Preset name",
-                        "name": "name",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/record-breaks": {
             "get": {
                 "description": "Returns every record set or equalled at the meet, the most recent first, with the record it broke. Times are in hundredths of a second.",
@@ -935,7 +935,7 @@
                         "SessionAuth": []
                     }
                 ],
-                "description": "Removes every record break, such as before the next meet (Admin only).",
+                "description": "Removes every record break (Admin only).",
                 "tags": [
                     "records"
                 ],
@@ -966,7 +966,7 @@
                         "SessionAuth": []
                     }
                 ],
-                "description": "Removes the record break with the given id, such as after a disqualification. The next heats are checked against the record that stood before it (Admin only).",
+                "description": "Removes the record break with the given id. The next heats are checked against the record that stood before it (Admin only).",
                 "tags": [
                     "records"
                 ],
@@ -1615,7 +1615,7 @@
                         "SessionAuth": []
                     }
                 ],
-                "description": "Stores an uploaded recording of the timing data under its sanitized filename. A file that is not a recording is rejected (422), as is the name of the recording being written (409) (Admin only).",
+                "description": "Stores an uploaded recording of the timing data under its sanitized filename. A file that is not a recording is rejected (422), as is the name of the recording being written (409). A recording of the same name is only replaced with replace, otherwise the request fails with 409 naming it (Admin only).",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -1633,6 +1633,12 @@
                         "name": "file",
                         "in": "formData",
                         "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Replace a recording of the same name",
+                        "name": "replace",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -2428,7 +2434,7 @@
         },
         "/ws": {
             "get": {
-                "description": "Upgrades the request to a WebSocket that receives JSON messages with a type and optional data. On connect, a client receives hello with the version and a hash of the settings, health with the state of every dependency, and init with the live heat. Afterward it receives update for every change of the live heat, health when a dependency changes, and changed with the resource and the item when the meet data, a preset, or the status of the timing device change.",
+                "description": "Upgrades the request to a WebSocket that receives JSON messages with a type and optional data. On connect, a client receives hello with the version and a hash of the settings, health with the state of every dependency, and init with the live heat. Afterward it receives update for every change of the live heat, health when a dependency changes, and changed with the resource and the item when the meet data, a layout, or the status of the timing device change.",
                 "tags": [
                     "realtime"
                 ],
@@ -2957,6 +2963,261 @@
                 }
             }
         },
+        "LayoutElementRequest": {
+            "type": "object",
+            "required": [
+                "bl",
+                "br",
+                "id",
+                "kind",
+                "tl",
+                "tr"
+            ],
+            "properties": {
+                "bl": {
+                    "$ref": "#/definitions/LayoutPointRequest"
+                },
+                "br": {
+                    "$ref": "#/definitions/LayoutPointRequest"
+                },
+                "id": {
+                    "type": "string",
+                    "maxLength": 64
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "lane"
+                    ]
+                },
+                "lane": {
+                    "description": "Lane is set exactly for a lane.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LayoutLaneRequest"
+                        }
+                    ]
+                },
+                "locked": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "tl": {
+                    "$ref": "#/definitions/LayoutPointRequest"
+                },
+                "tr": {
+                    "$ref": "#/definitions/LayoutPointRequest"
+                }
+            }
+        },
+        "LayoutElementResponse": {
+            "type": "object",
+            "properties": {
+                "bl": {
+                    "$ref": "#/definitions/LayoutPointResponse"
+                },
+                "br": {
+                    "$ref": "#/definitions/LayoutPointResponse"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "lane"
+                    ]
+                },
+                "lane": {
+                    "$ref": "#/definitions/LayoutLaneResponse"
+                },
+                "locked": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "tl": {
+                    "$ref": "#/definitions/LayoutPointResponse"
+                },
+                "tr": {
+                    "$ref": "#/definitions/LayoutPointResponse"
+                }
+            }
+        },
+        "LayoutFrameRequest": {
+            "type": "object",
+            "required": [
+                "height",
+                "width"
+            ],
+            "properties": {
+                "height": {
+                    "type": "integer",
+                    "maximum": 100000,
+                    "minimum": 1
+                },
+                "width": {
+                    "type": "integer",
+                    "maximum": 100000,
+                    "minimum": 1
+                }
+            }
+        },
+        "LayoutFrameResponse": {
+            "type": "object",
+            "properties": {
+                "height": {
+                    "type": "integer"
+                },
+                "width": {
+                    "type": "integer"
+                }
+            }
+        },
+        "LayoutLaneRequest": {
+            "type": "object",
+            "required": [
+                "number",
+                "textAnchor",
+                "textSize"
+            ],
+            "properties": {
+                "number": {
+                    "description": "Number counts the lanes of the layout from 1 without gaps.",
+                    "type": "integer",
+                    "maximum": 10,
+                    "minimum": 1
+                },
+                "textAnchor": {
+                    "enum": [
+                        "left",
+                        "right"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/TextAnchor"
+                        }
+                    ]
+                },
+                "textSize": {
+                    "description": "TextSize is the height of the text in percent of the height of the lane.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 10
+                }
+            }
+        },
+        "LayoutLaneResponse": {
+            "type": "object",
+            "properties": {
+                "number": {
+                    "description": "Number counts the lanes of the layout from 1, the overlay starts at the first lane of the heat.",
+                    "type": "integer"
+                },
+                "textAnchor": {
+                    "enum": [
+                        "left",
+                        "right"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/TextAnchor"
+                        }
+                    ]
+                },
+                "textSize": {
+                    "description": "TextSize is the height of the text in percent of the height of the lane.",
+                    "type": "integer"
+                }
+            }
+        },
+        "LayoutPointRequest": {
+            "type": "object",
+            "properties": {
+                "x": {
+                    "description": "X is the horizontal position in the output image as a fraction of its width.",
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                },
+                "y": {
+                    "description": "Y is the vertical position in the output image as a fraction of its height.",
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                }
+            }
+        },
+        "LayoutPointResponse": {
+            "type": "object",
+            "properties": {
+                "x": {
+                    "description": "X is the horizontal position in the output image as a fraction of its width.",
+                    "type": "number"
+                },
+                "y": {
+                    "description": "Y is the vertical position in the output image as a fraction of its height.",
+                    "type": "number"
+                }
+            }
+        },
+        "LayoutResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "elements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/LayoutElementResponse"
+                    }
+                },
+                "frame": {
+                    "$ref": "#/definitions/LayoutFrameResponse"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "LayoutSaveRequest": {
+            "type": "object",
+            "required": [
+                "elements",
+                "frame",
+                "name"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "minLength": 1
+                },
+                "elements": {
+                    "description": "Elements holds at least one and at most 10 lanes, as many as a timing device reports.",
+                    "type": "array",
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/LayoutElementRequest"
+                    }
+                },
+                "frame": {
+                    "$ref": "#/definitions/LayoutFrameRequest"
+                },
+                "name": {
+                    "description": "Name matches the name in the path and names the file, so 60 characters of up to 4 bytes\nstay within the 255 bytes a file name may have.",
+                    "type": "string",
+                    "maxLength": 60,
+                    "minLength": 1
+                }
+            }
+        },
         "LiveHeat": {
             "type": "object",
             "properties": {
@@ -3184,181 +3445,6 @@
                 },
                 "version": {
                     "type": "string"
-                }
-            }
-        },
-        "PresetLaneRequest": {
-            "type": "object",
-            "required": [
-                "bl",
-                "br",
-                "tl",
-                "tr"
-            ],
-            "properties": {
-                "bl": {
-                    "$ref": "#/definitions/PresetPointRequest"
-                },
-                "br": {
-                    "$ref": "#/definitions/PresetPointRequest"
-                },
-                "locked": {
-                    "type": "boolean"
-                },
-                "tl": {
-                    "$ref": "#/definitions/PresetPointRequest"
-                },
-                "tr": {
-                    "$ref": "#/definitions/PresetPointRequest"
-                }
-            }
-        },
-        "PresetLaneResponse": {
-            "type": "object",
-            "properties": {
-                "bl": {
-                    "$ref": "#/definitions/PresetPointResponse"
-                },
-                "br": {
-                    "$ref": "#/definitions/PresetPointResponse"
-                },
-                "locked": {
-                    "type": "boolean"
-                },
-                "tl": {
-                    "$ref": "#/definitions/PresetPointResponse"
-                },
-                "tr": {
-                    "$ref": "#/definitions/PresetPointResponse"
-                }
-            }
-        },
-        "PresetPointRequest": {
-            "type": "object",
-            "properties": {
-                "x": {
-                    "description": "X is the horizontal position in the output image as a fraction of its width.",
-                    "type": "number",
-                    "maximum": 1,
-                    "minimum": 0
-                },
-                "y": {
-                    "description": "Y is the vertical position in the output image as a fraction of its height.",
-                    "type": "number",
-                    "maximum": 1,
-                    "minimum": 0
-                }
-            }
-        },
-        "PresetPointResponse": {
-            "type": "object",
-            "properties": {
-                "x": {
-                    "description": "X is the horizontal position in the output image as a fraction of its width.",
-                    "type": "number"
-                },
-                "y": {
-                    "description": "Y is the vertical position in the output image as a fraction of its height.",
-                    "type": "number"
-                }
-            }
-        },
-        "PresetResponse": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "frameHeight": {
-                    "type": "integer"
-                },
-                "frameWidth": {
-                    "type": "integer"
-                },
-                "laneGap": {
-                    "type": "integer"
-                },
-                "lanes": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "$ref": "#/definitions/PresetLaneResponse"
-                    }
-                },
-                "name": {
-                    "type": "string"
-                },
-                "reverseLanes": {
-                    "type": "boolean"
-                },
-                "textAnchor": {
-                    "type": "string",
-                    "enum": [
-                        "left",
-                        "right"
-                    ]
-                },
-                "textSize": {
-                    "type": "integer"
-                }
-            }
-        },
-        "PresetSaveRequest": {
-            "type": "object",
-            "required": [
-                "frameHeight",
-                "frameWidth",
-                "lanes",
-                "name",
-                "textAnchor",
-                "textSize"
-            ],
-            "properties": {
-                "description": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "minLength": 1
-                },
-                "frameHeight": {
-                    "type": "integer",
-                    "maximum": 100000,
-                    "minimum": 1
-                },
-                "frameWidth": {
-                    "type": "integer",
-                    "maximum": 100000,
-                    "minimum": 1
-                },
-                "laneGap": {
-                    "type": "integer",
-                    "maximum": 100,
-                    "minimum": 0
-                },
-                "lanes": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "$ref": "#/definitions/PresetLaneRequest"
-                    }
-                },
-                "name": {
-                    "description": "Name matches the name in the path and names the file, so 60 characters of up to 4 bytes\nstay within the 255 bytes a file name may have.",
-                    "type": "string",
-                    "maxLength": 60,
-                    "minLength": 1
-                },
-                "reverseLanes": {
-                    "type": "boolean"
-                },
-                "textAnchor": {
-                    "type": "string",
-                    "enum": [
-                        "left",
-                        "right"
-                    ]
-                },
-                "textSize": {
-                    "type": "integer",
-                    "maximum": 100,
-                    "minimum": 10
                 }
             }
         },
@@ -3697,6 +3783,17 @@
                     ]
                 }
             }
+        },
+        "TextAnchor": {
+            "type": "string",
+            "enum": [
+                "left",
+                "right"
+            ],
+            "x-enum-varnames": [
+                "TextAnchorLeft",
+                "TextAnchorRight"
+            ]
         },
         "ThemeSettings": {
             "type": "object",

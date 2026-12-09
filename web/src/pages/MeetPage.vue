@@ -202,7 +202,7 @@ function selectClub(name: string): void {
 
 <template>
   <!-- From lg up the page fills the viewport, so the table scrolls on its own and keeps its header in view. -->
-  <div class="flex flex-col gap-4 lg:min-h-0 lg:flex-1">
+  <div class="flex flex-1 flex-col gap-4 lg:min-h-0">
     <!--
       On small screens the buttons only show their icon next to the title, with the label in the tooltip,
       and the time of the meet data takes its own row below. From sm up, the time stands next to the buttons.
