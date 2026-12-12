@@ -51,12 +51,11 @@ func writeMeetFile(t *testing.T, root, name, content string) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(encoded), 0o644))
 }
 
-// writeFile writes content to path and creates the missing parent directories.
-func writeFile(t *testing.T, path, content string) {
+// writeFile writes data to a file of the local file system, creating its folders.
+func writeFile(t *testing.T, path string, data []byte) {
 	t.Helper()
-
-	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o750))
+	require.NoError(t, os.WriteFile(path, data, 0o600))
 }
 
 // putFile stores data at path in storage.

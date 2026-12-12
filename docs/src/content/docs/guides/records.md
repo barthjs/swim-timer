@@ -5,8 +5,9 @@ sidebar:
   order: 3
 ---
 
-Swim-Timer checks every heat against the record tables. A broken or equalled record appears in the info overlay,
-in the start list, and in the AR overlay. [Records](../concepts/records.md) describes how a record is found.
+Swim-Timer checks every heat against the record tables. A broken or equalled record appears in the texts
+of a layout that show during a record, in the start list, and on the lanes.
+[Records](../concepts/records.md) describes how a record is found.
 
 ## Importing a record table
 

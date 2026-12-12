@@ -30,8 +30,10 @@ type API struct {
 	rateLimiter ratelimiter.Limiter
 	sm          *scs.SessionManager
 
+	assetService       *service.AssetService
 	authService        *service.AuthService
 	configService      *service.ConfigService
+	fontService        *service.FontService
 	layoutService      *service.LayoutService
 	meetService        *service.MeetService
 	recordBreakService *service.RecordBreakService
@@ -76,8 +78,10 @@ type Deps struct {
 	RateLimiter ratelimiter.Limiter
 	Session     *scs.SessionManager
 
+	AssetService       *service.AssetService
 	AuthService        *service.AuthService
 	ConfigService      *service.ConfigService
+	FontService        *service.FontService
 	LayoutService      *service.LayoutService
 	MeetService        *service.MeetService
 	RecordBreakService *service.RecordBreakService
@@ -107,8 +111,10 @@ func New(ctx context.Context, d Deps) *API {
 		rateLimiter: d.RateLimiter,
 		sm:          d.Session,
 
+		assetService:       d.AssetService,
 		authService:        d.AuthService,
 		configService:      d.ConfigService,
+		fontService:        d.FontService,
 		layoutService:      d.LayoutService,
 		meetService:        d.MeetService,
 		recordBreakService: d.RecordBreakService,

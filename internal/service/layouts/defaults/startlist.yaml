@@ -1,0 +1,80 @@
+name: Start list
+description: null
+frame:
+  width: 1920
+  height: 1080
+background:
+  enabled: false
+  color: '#000000'
+  opacity: 1
+palette:
+  primary: '#155dfd'
+  accent: '#ffba02'
+  text: '#ffffff'
+  ink: '#0f172b'
+  surface: '#0f172af2'
+  row: '#1e3a8ab3'
+format:
+  minutes: auto
+  decimals: 2
+  decimalSeparator: point
+  name: full
+lanes: []
+elements:
+  - id: panel
+    kind: text
+    name: ""
+    x: 0.166667
+    y: 0.085185
+    w: 0.666667
+    h: 0.82963
+    locked: false
+    visibility:
+      show: notRunning
+      animation: fade
+    text:
+      template: ""
+      font: system:Barlow-Bold
+      fontSizePt: 18.0
+      fitToBox: true
+      color: $text
+      alignX: center
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: true
+        color: $surface
+        opacity: 1
+      textCase: upper
+      cornerRadius: 12
+      lane: 1
+  - id: startList
+    kind: startList
+    name: ""
+    x: 0.1875
+    y: 0.114815
+    w: 0.625
+    h: 0.762963
+    locked: false
+    visibility:
+      show: notRunning
+      animation: fade
+    startList:
+      style:
+        font: system:Barlow-Bold
+        textSize: 38
+        textCase: upper
+        colors:
+          primary: ""
+          accent: ""
+          text: ""
+          ink: ""
+          surface: ""
+          row: ""
+        cornerRadius: 9
+      rows: 10
+      gap: 19
+      showHeading: true
+      showBirthYear: true
+      showClub: true
+      recordBadge: ""

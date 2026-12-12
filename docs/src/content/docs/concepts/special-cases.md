@@ -16,7 +16,7 @@ Its start signal then arrives late, and Swim-Timer corrects the running time wit
 
 1. The last swimmer of heat 3 touches, and the running time of heat 3 stops.
 2. Heat 4 starts at 10:00:55. Heat 3 is not ended yet, so the timing system does not send this start.
-3. Heat 3 is ended, and the start list overlay shows its results.
+3. Heat 3 is ended, and the start list shows its results.
 4. Heat 4 is loaded at 10:01:15, and the timing system now sends its start with the time of day 10:00:55.
 5. The running time of heat 4 begins at 0:20 instead of 0:00.
 

@@ -15,13 +15,13 @@ const webhooksFolder = "webhooks"
 
 // WebhookStore keeps every webhook as a JSON file in the storage, named after the id of the webhook.
 type WebhookStore struct {
-	files *jsonFiles[domain.Webhook]
+	files *dataFiles[domain.Webhook]
 }
 
 // NewWebhookStore creates a WebhookStore.
 func NewWebhookStore(storage media.Storage) *WebhookStore {
 	return &WebhookStore{
-		files: newJSONFiles[domain.Webhook](storage, webhooksFolder, "webhook"),
+		files: newDataFiles[domain.Webhook](storage, webhooksFolder, "webhook", extensionJSON),
 	}
 }
 

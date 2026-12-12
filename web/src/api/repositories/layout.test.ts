@@ -19,12 +19,21 @@ describe('layoutRepository', () => {
 
   describe('list', () => {
     it('returns the layouts', async () => {
-      const names = [faker.lorem.word(), faker.lorem.word()];
-      fetchMock.mockResolvedValue(jsonResponse(200, names));
+      const layouts = [
+        {
+          name: faker.lorem.word(),
+          description: null,
+          frame: {
+            width: 1920,
+            height: 1080,
+          },
+        },
+      ];
+      fetchMock.mockResolvedValue(jsonResponse(200, layouts));
 
       const result = await layoutRepository.list();
 
-      expect(result).toEqual(names);
+      expect(result).toEqual(layouts);
       expect(lastRequest().url).toBe('/api/layouts');
       expect(lastRequest().init?.method).toBe('GET');
     });

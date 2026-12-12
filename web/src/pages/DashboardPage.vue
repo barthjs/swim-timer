@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
 
 import { layoutRepository } from '@/api/repositories/layout';
+import type { LayoutResponse } from '@/api/types/layout';
 import { useApiError } from '@/composables/form/useApiError';
 import { useHeatLabel } from '@/composables/live/useHeatLabel';
 import OverlayLinks, { type OverlayLink } from '@/components/overlay/OverlayLinks.vue';
@@ -13,14 +13,14 @@ import { useLiveStore } from '@/stores/live';
 import { useTimingStore } from '@/stores/timing';
 
 const { t } = useI18n();
-const router = useRouter();
 const { messageFor } = useApiError();
 const { heatLabel: formatHeat } = useHeatLabel();
 
 const liveStore = useLiveStore();
 const timingStore = useTimingStore();
 
-const layoutNames = ref<string[]>([]);
+const layouts = ref<LayoutResponse[]>([]);
+const loading = ref(true);
 const loadFailed = ref(false);
 const loadError = ref<unknown>(null);
 
@@ -29,10 +29,12 @@ onMounted(async () => {
   timingStore.start();
 
   try {
-    layoutNames.value = await layoutRepository.list();
+    layouts.value = await layoutRepository.list();
   } catch (err) {
     loadFailed.value = true;
     loadError.value = err;
+  } finally {
+    loading.value = false;
   }
 });
 
@@ -57,53 +59,19 @@ const heatLabel = computed(() => {
     .join(' · ');
 });
 
-const overlayLinks = computed<OverlayLink[]>(() => [
-  {
-    label: t('overlays.info'),
-    path: '/overlays/info',
-  },
-  {
-    label: t('overlays.splits'),
-    path: '/overlays/splits',
-  },
-  {
-    label: t('overlays.startList'),
-    path: '/overlays/startlist',
-  },
-  {
-    label: t('overlays.timer'),
-    path: '/overlays/timer',
-  },
-  {
-    label: t('pages.scoreboard.title'),
-    path: router.resolve({
-      name: 'scoreboard',
-    }).href,
-    wide: true,
-  },
-]);
-
-const arLinks = computed<OverlayLink[]>(() =>
-  layoutNames.value.map((layout) => ({
-    label: t('overlays.ar', {
-      layout,
-    }),
-    path: `/overlays/ar/${encodeURIComponent(layout)}`,
+// Every layout is an overlay of its own, which the editor opens by its name
+const overlayLinks = computed<OverlayLink[]>(() =>
+  layouts.value.map((layout) => ({
+    label: layout.name,
+    path: `/overlays/${encodeURIComponent(layout.name)}`,
+    editTo: {
+      name: 'editor',
+      query: {
+        layout: layout.name,
+      },
+    },
   })),
 );
-
-// The lanes of the live heat, which change with every loaded heat
-const laneLinks = computed<OverlayLink[]>(() => {
-  if (!liveStore.state) return [];
-  return Object.values(liveStore.state.lanes)
-    .sort((a, b) => a.number - b.number)
-    .map((lane) => ({
-      label: t('overlays.lane', {
-        number: lane.number,
-      }),
-      path: `/overlays/lane/${lane.number}`,
-    }));
-});
 </script>
 
 <template>
@@ -131,24 +99,25 @@ const laneLinks = computed<OverlayLink[]>(() => {
       color="error"
     />
 
-    <OverlayLinks
-      :title="t('pages.dashboard.overlays')"
+    <div v-else-if="loading" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <USkeleton v-for="index in 4" :key="index" class="h-14" />
+    </div>
+
+    <UEmpty
+      v-else-if="overlayLinks.length === 0"
       icon="i-lucide-layers"
-      :links="overlayLinks"
+      :title="t('pages.dashboard.noLayouts')"
+      :actions="[
+        {
+          label: t('admin.nav.editor'),
+          icon: 'i-lucide-scan',
+          to: {
+            name: 'editor',
+          },
+        },
+      ]"
     />
 
-    <OverlayLinks
-      v-if="arLinks.length"
-      :title="t('pages.dashboard.arOverlays')"
-      icon="i-lucide-scan"
-      :links="arLinks"
-    />
-
-    <OverlayLinks
-      v-if="laneLinks.length"
-      :title="t('pages.dashboard.lanes')"
-      icon="i-lucide-rows-3"
-      :links="laneLinks"
-    />
+    <OverlayLinks v-else :links="overlayLinks" />
   </div>
 </template>

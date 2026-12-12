@@ -9,6 +9,199 @@
     },
     "basePath": "/api",
     "paths": {
+        "/assets": {
+            "get": {
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "description": "Lists the uploaded images the layouts can show, with their size (Admin only).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "List assets",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/AssetResponse"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "description": "Stores an uploaded PNG or JPEG as an image the layouts can show. An image of the same name is only replaced with replace, otherwise the request fails with 409 (Admin only).",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "Create asset",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Replace an image of the same name",
+                        "name": "replace",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/AssetResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ExistsErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/ValidationErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/assets/{name}": {
+            "get": {
+                "description": "Returns the file of an uploaded image by name.",
+                "produces": [
+                    "image/png",
+                    "image/jpeg"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "Get asset",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Asset filename",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "description": "Removes an uploaded image by name. An image that layouts use cannot be deleted (409) (Admin only).",
+                "tags": [
+                    "assets"
+                ],
+                "summary": "Delete asset",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Asset filename",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/InUseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "Checks the admin password and starts an admin session.",
@@ -262,9 +455,191 @@
                 }
             }
         },
+        "/fonts": {
+            "get": {
+                "description": "Lists the fonts that come with Swim-Timer and those of the operating system the server runs on, followed by the uploaded ones.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "fonts"
+                ],
+                "summary": "List fonts",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/FontResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "description": "Stores an uploaded TTF or OTF file as a font. A font of the same name is only replaced with replace, otherwise the request fails with 409 (Admin only).",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "fonts"
+                ],
+                "summary": "Create font",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Replace a font of the same name",
+                        "name": "replace",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/FontResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ExistsErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/ValidationErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/fonts/{name}": {
+            "get": {
+                "description": "Returns the file of a font by name.",
+                "produces": [
+                    "font/ttf",
+                    "font/otf"
+                ],
+                "tags": [
+                    "fonts"
+                ],
+                "summary": "Get font",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Font name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "description": "Removes an uploaded font by name. A font that layouts use cannot be deleted (409) (Admin only).",
+                "tags": [
+                    "fonts"
+                ],
+                "summary": "Delete font",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Font name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/InUseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/layouts": {
             "get": {
-                "description": "Returns the names of all overlay layouts.",
+                "description": "Lists every stored overlay layout with its reference resolution.",
                 "produces": [
                     "application/json"
                 ],
@@ -278,7 +653,7 @@
                         "schema": {
                             "type": "array",
                             "items": {
-                                "type": "string"
+                                "$ref": "#/definitions/LayoutResponse"
                             }
                         }
                     },
@@ -293,7 +668,7 @@
         },
         "/layouts/{name}": {
             "get": {
-                "description": "Returns the overlay layout with the given name.",
+                "description": "Returns the overlay layout with the given name, with its lanes and elements.",
                 "produces": [
                     "application/json"
                 ],
@@ -314,7 +689,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/LayoutResponse"
+                            "$ref": "#/definitions/LayoutDetailResponse"
                         }
                     },
                     "404": {
@@ -370,7 +745,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/LayoutResponse"
+                            "$ref": "#/definitions/LayoutDetailResponse"
                         }
                     },
                     "400": {
@@ -2481,6 +2856,21 @@
                 }
             }
         },
+        "AssetResponse": {
+            "type": "object",
+            "properties": {
+                "height": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "width": {
+                    "description": "Width and Height are the size of the image in pixels.",
+                    "type": "integer"
+                }
+            }
+        },
         "AuthLoginRequest": {
             "type": "object",
             "properties": {
@@ -2747,6 +3137,25 @@
                 }
             }
         },
+        "ExistsErrorResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is the stored name of the file in the way, which the request may replace.",
+                    "type": "string"
+                },
+                "requestId": {
+                    "description": "RequestID matches the X-Request-ID header and the log lines of the request.",
+                    "type": "string"
+                }
+            }
+        },
         "FieldError": {
             "type": "object",
             "properties": {
@@ -2766,6 +3175,36 @@
                 "type": "array",
                 "items": {
                     "$ref": "#/definitions/FieldError"
+                }
+            }
+        },
+        "FontResponse": {
+            "type": "object",
+            "properties": {
+                "ascent": {
+                    "description": "Ascent and Descent are the extent above and below the baseline at a font size of 1.",
+                    "type": "number"
+                },
+                "default": {
+                    "description": "Default marks the font a new text or widget starts with.",
+                    "type": "boolean"
+                },
+                "descent": {
+                    "type": "number"
+                },
+                "family": {
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is the file name of an uploaded font, or \"system:\" followed by the PostScript name\nof a font that comes with Swim-Timer or with the operating system.",
+                    "type": "string"
+                },
+                "style": {
+                    "type": "string"
+                },
+                "system": {
+                    "description": "System marks a font that comes with Swim-Timer or with the operating system, which cannot be deleted.",
+                    "type": "boolean"
                 }
             }
         },
@@ -2893,6 +3332,28 @@
                 }
             }
         },
+        "InUseErrorResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "requestId": {
+                    "description": "RequestID matches the X-Request-ID header and the log lines of the request.",
+                    "type": "string"
+                },
+                "usedBy": {
+                    "description": "UsedBy names what uses the file, sorted.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "Lane": {
             "type": "object",
             "properties": {
@@ -2963,15 +3424,466 @@
                 }
             }
         },
+        "LayoutBackgroundRequest": {
+            "type": "object",
+            "properties": {
+                "color": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "opacity": {
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                }
+            }
+        },
+        "LayoutBackgroundResponse": {
+            "type": "object",
+            "properties": {
+                "color": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "opacity": {
+                    "type": "number"
+                }
+            }
+        },
+        "LayoutColorsRequest": {
+            "type": "object",
+            "properties": {
+                "accent": {
+                    "type": "string"
+                },
+                "ink": {
+                    "type": "string"
+                },
+                "primary": {
+                    "type": "string"
+                },
+                "row": {
+                    "type": "string"
+                },
+                "surface": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "LayoutDetailResponse": {
+            "type": "object",
+            "properties": {
+                "background": {
+                    "$ref": "#/definitions/LayoutBackgroundResponse"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "elements": {
+                    "description": "Elements are in stacking order, the last one on top.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/LayoutElementResponse"
+                    }
+                },
+                "format": {
+                    "$ref": "#/definitions/LayoutFormatResponse"
+                },
+                "frame": {
+                    "$ref": "#/definitions/LayoutFrameResponse"
+                },
+                "lanes": {
+                    "description": "Lanes are drawn below the elements, in the order of their numbers.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/LayoutLaneElementResponse"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "palette": {
+                    "$ref": "#/definitions/LayoutPaletteResponse"
+                }
+            }
+        },
         "LayoutElementRequest": {
             "type": "object",
             "required": [
-                "bl",
-                "br",
                 "id",
-                "kind",
-                "tl",
-                "tr"
+                "kind"
+            ],
+            "properties": {
+                "group": {
+                    "$ref": "#/definitions/LayoutGroupRequest"
+                },
+                "h": {
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                },
+                "heading": {
+                    "$ref": "#/definitions/LayoutHeadingRequest"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "image": {
+                    "$ref": "#/definitions/LayoutImageRequest"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "text",
+                        "image",
+                        "splits",
+                        "startList",
+                        "heading",
+                        "laneRow",
+                        "group"
+                    ]
+                },
+                "laneRow": {
+                    "$ref": "#/definitions/LayoutLaneRowRequest"
+                },
+                "locked": {
+                    "description": "Locked only keeps the element in place in the editor, the overlay ignores it.",
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "rotationDeg": {
+                    "description": "RotationDeg turns the box clockwise around its center, a group does not turn.",
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180
+                },
+                "splits": {
+                    "$ref": "#/definitions/LayoutSplitsRequest"
+                },
+                "startList": {
+                    "$ref": "#/definitions/LayoutStartListRequest"
+                },
+                "text": {
+                    "$ref": "#/definitions/LayoutTextRequest"
+                },
+                "visibility": {
+                    "$ref": "#/definitions/LayoutVisibilityRequest"
+                },
+                "w": {
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                },
+                "x": {
+                    "description": "X, Y, W, and H place the box relative to the output image, which it may not leave. A group has no box of its own.",
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                },
+                "y": {
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                }
+            }
+        },
+        "LayoutElementResponse": {
+            "type": "object",
+            "properties": {
+                "group": {
+                    "$ref": "#/definitions/LayoutGroupResponse"
+                },
+                "h": {
+                    "type": "number"
+                },
+                "heading": {
+                    "$ref": "#/definitions/LayoutHeadingResponse"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "image": {
+                    "$ref": "#/definitions/LayoutImageResponse"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "text",
+                        "image",
+                        "splits",
+                        "startList",
+                        "heading",
+                        "laneRow",
+                        "group"
+                    ]
+                },
+                "laneRow": {
+                    "$ref": "#/definitions/LayoutLaneRowResponse"
+                },
+                "locked": {
+                    "description": "Locked only keeps the element in place in the editor, the overlay ignores it.",
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rotationDeg": {
+                    "description": "RotationDeg turns the box clockwise around its center.",
+                    "type": "number"
+                },
+                "splits": {
+                    "$ref": "#/definitions/LayoutSplitsResponse"
+                },
+                "startList": {
+                    "$ref": "#/definitions/LayoutStartListResponse"
+                },
+                "text": {
+                    "$ref": "#/definitions/LayoutTextResponse"
+                },
+                "visibility": {
+                    "$ref": "#/definitions/LayoutVisibilityResponse"
+                },
+                "w": {
+                    "type": "number"
+                },
+                "x": {
+                    "description": "X, Y, W, and H place the box relative to the output image. A group has no box of its own.",
+                    "type": "number"
+                },
+                "y": {
+                    "type": "number"
+                }
+            }
+        },
+        "LayoutFormatRequest": {
+            "type": "object",
+            "properties": {
+                "decimalSeparator": {
+                    "type": "string",
+                    "enum": [
+                        "point",
+                        "comma"
+                    ]
+                },
+                "decimals": {
+                    "type": "integer",
+                    "maximum": 2,
+                    "minimum": 1
+                },
+                "minutes": {
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "always"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "enum": [
+                        "full",
+                        "short",
+                        "lastFirst"
+                    ]
+                }
+            }
+        },
+        "LayoutFormatResponse": {
+            "type": "object",
+            "properties": {
+                "decimalSeparator": {
+                    "type": "string",
+                    "enum": [
+                        "point",
+                        "comma"
+                    ]
+                },
+                "decimals": {
+                    "type": "integer"
+                },
+                "minutes": {
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "always"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "enum": [
+                        "full",
+                        "short",
+                        "lastFirst"
+                    ]
+                }
+            }
+        },
+        "LayoutFrameRequest": {
+            "type": "object",
+            "properties": {
+                "height": {
+                    "type": "integer",
+                    "maximum": 100000,
+                    "minimum": 1
+                },
+                "width": {
+                    "type": "integer",
+                    "maximum": 100000,
+                    "minimum": 1
+                }
+            }
+        },
+        "LayoutFrameResponse": {
+            "type": "object",
+            "properties": {
+                "height": {
+                    "type": "integer"
+                },
+                "width": {
+                    "type": "integer"
+                }
+            }
+        },
+        "LayoutGroupRequest": {
+            "type": "object",
+            "required": [
+                "children"
+            ],
+            "properties": {
+                "children": {
+                    "description": "Children are in stacking order. Groups nest at most four deep.",
+                    "type": "array",
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/LayoutElementRequest"
+                    }
+                }
+            }
+        },
+        "LayoutGroupResponse": {
+            "type": "object",
+            "properties": {
+                "children": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/LayoutElementResponse"
+                    }
+                }
+            }
+        },
+        "LayoutHeadingRequest": {
+            "type": "object",
+            "properties": {
+                "align": {
+                    "description": "Align places the line in its box, which it does not leave.",
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "center",
+                        "right"
+                    ]
+                },
+                "background": {
+                    "description": "Background fills the width of the line in the surface color.",
+                    "type": "boolean"
+                },
+                "showPhase": {
+                    "description": "ShowPhase names the phase of a final after the name of the event.",
+                    "type": "boolean"
+                },
+                "style": {
+                    "description": "Style takes its text size and its corners in percent of the height of the box.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LayoutStyleRequest"
+                        }
+                    ]
+                }
+            }
+        },
+        "LayoutHeadingResponse": {
+            "type": "object",
+            "properties": {
+                "align": {
+                    "description": "Align places the line in its box, which it does not leave.",
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "center",
+                        "right"
+                    ]
+                },
+                "background": {
+                    "description": "Background fills the width of the line in the surface color.",
+                    "type": "boolean"
+                },
+                "showPhase": {
+                    "description": "ShowPhase names the phase of a final after the name of the event.",
+                    "type": "boolean"
+                },
+                "style": {
+                    "$ref": "#/definitions/LayoutStyleResponse"
+                }
+            }
+        },
+        "LayoutImageRequest": {
+            "type": "object",
+            "required": [
+                "asset"
+            ],
+            "properties": {
+                "asset": {
+                    "description": "Asset names an image of the asset list.",
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "fit": {
+                    "type": "string",
+                    "enum": [
+                        "contain",
+                        "cover"
+                    ]
+                },
+                "opacity": {
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                }
+            }
+        },
+        "LayoutImageResponse": {
+            "type": "object",
+            "properties": {
+                "asset": {
+                    "type": "string"
+                },
+                "fit": {
+                    "type": "string",
+                    "enum": [
+                        "contain",
+                        "cover"
+                    ]
+                },
+                "opacity": {
+                    "type": "number"
+                }
+            }
+        },
+        "LayoutLaneElementRequest": {
+            "type": "object",
+            "required": [
+                "id",
+                "kind"
             ],
             "properties": {
                 "bl": {
@@ -2981,8 +3893,7 @@
                     "$ref": "#/definitions/LayoutPointRequest"
                 },
                 "id": {
-                    "type": "string",
-                    "maxLength": 64
+                    "type": "string"
                 },
                 "kind": {
                     "type": "string",
@@ -2991,12 +3902,7 @@
                     ]
                 },
                 "lane": {
-                    "description": "Lane is set exactly for a lane.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/LayoutLaneRequest"
-                        }
-                    ]
+                    "$ref": "#/definitions/LayoutLaneRequest"
                 },
                 "locked": {
                     "type": "boolean"
@@ -3006,14 +3912,22 @@
                     "maxLength": 60
                 },
                 "tl": {
-                    "$ref": "#/definitions/LayoutPointRequest"
+                    "description": "TL, TR, BR, and BL are the corners of the lane in the output image.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LayoutPointRequest"
+                        }
+                    ]
                 },
                 "tr": {
                     "$ref": "#/definitions/LayoutPointRequest"
+                },
+                "visibility": {
+                    "$ref": "#/definitions/LayoutVisibilityRequest"
                 }
             }
         },
-        "LayoutElementResponse": {
+        "LayoutLaneElementResponse": {
             "type": "object",
             "properties": {
                 "bl": {
@@ -3041,56 +3955,36 @@
                     "type": "string"
                 },
                 "tl": {
-                    "$ref": "#/definitions/LayoutPointResponse"
+                    "description": "TL, TR, BR, and BL are the corners of the lane in the output image.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LayoutPointResponse"
+                        }
+                    ]
                 },
                 "tr": {
                     "$ref": "#/definitions/LayoutPointResponse"
-                }
-            }
-        },
-        "LayoutFrameRequest": {
-            "type": "object",
-            "required": [
-                "height",
-                "width"
-            ],
-            "properties": {
-                "height": {
-                    "type": "integer",
-                    "maximum": 100000,
-                    "minimum": 1
                 },
-                "width": {
-                    "type": "integer",
-                    "maximum": 100000,
-                    "minimum": 1
-                }
-            }
-        },
-        "LayoutFrameResponse": {
-            "type": "object",
-            "properties": {
-                "height": {
-                    "type": "integer"
-                },
-                "width": {
-                    "type": "integer"
+                "visibility": {
+                    "$ref": "#/definitions/LayoutVisibilityResponse"
                 }
             }
         },
         "LayoutLaneRequest": {
             "type": "object",
-            "required": [
-                "number",
-                "textAnchor",
-                "textSize"
-            ],
             "properties": {
                 "number": {
                     "description": "Number counts the lanes of the layout from 1 without gaps.",
                     "type": "integer",
                     "maximum": 10,
                     "minimum": 1
+                },
+                "recordBadge": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "style": {
+                    "$ref": "#/definitions/LayoutStyleRequest"
                 },
                 "textAnchor": {
                     "enum": [
@@ -3102,12 +3996,6 @@
                             "$ref": "#/definitions/TextAnchor"
                         }
                     ]
-                },
-                "textSize": {
-                    "description": "TextSize is the height of the text in percent of the height of the lane.",
-                    "type": "integer",
-                    "maximum": 100,
-                    "minimum": 10
                 }
             }
         },
@@ -3118,6 +4006,12 @@
                     "description": "Number counts the lanes of the layout from 1, the overlay starts at the first lane of the heat.",
                     "type": "integer"
                 },
+                "recordBadge": {
+                    "type": "string"
+                },
+                "style": {
+                    "$ref": "#/definitions/LayoutStyleResponse"
+                },
                 "textAnchor": {
                     "enum": [
                         "left",
@@ -3128,10 +4022,113 @@
                             "$ref": "#/definitions/TextAnchor"
                         }
                     ]
+                }
+            }
+        },
+        "LayoutLaneRowRequest": {
+            "type": "object",
+            "properties": {
+                "align": {
+                    "description": "Align places the line in its box, which it does not leave.",
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "center",
+                        "right"
+                    ]
                 },
-                "textSize": {
-                    "description": "TextSize is the height of the text in percent of the height of the lane.",
+                "lane": {
+                    "description": "Lane is the lane the row shows when the address of the overlay names none.",
+                    "type": "integer",
+                    "maximum": 10,
+                    "minimum": 0
+                },
+                "showBirthYear": {
+                    "type": "boolean"
+                },
+                "showClub": {
+                    "type": "boolean"
+                },
+                "style": {
+                    "description": "Style takes its text size and its corners in percent of the height of the box.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LayoutStyleRequest"
+                        }
+                    ]
+                }
+            }
+        },
+        "LayoutLaneRowResponse": {
+            "type": "object",
+            "properties": {
+                "align": {
+                    "description": "Align places the line in its box, which it does not leave.",
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "center",
+                        "right"
+                    ]
+                },
+                "lane": {
+                    "description": "Lane is the lane the row shows when the address of the overlay names none.",
                     "type": "integer"
+                },
+                "showBirthYear": {
+                    "type": "boolean"
+                },
+                "showClub": {
+                    "type": "boolean"
+                },
+                "style": {
+                    "$ref": "#/definitions/LayoutStyleResponse"
+                }
+            }
+        },
+        "LayoutPaletteRequest": {
+            "type": "object",
+            "properties": {
+                "accent": {
+                    "type": "string"
+                },
+                "ink": {
+                    "type": "string"
+                },
+                "primary": {
+                    "type": "string"
+                },
+                "row": {
+                    "type": "string"
+                },
+                "surface": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "LayoutPaletteResponse": {
+            "type": "object",
+            "properties": {
+                "accent": {
+                    "type": "string"
+                },
+                "ink": {
+                    "type": "string"
+                },
+                "primary": {
+                    "type": "string"
+                },
+                "row": {
+                    "type": "string"
+                },
+                "surface": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
                 }
             }
         },
@@ -3171,12 +4168,6 @@
                 "description": {
                     "type": "string"
                 },
-                "elements": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/LayoutElementResponse"
-                    }
-                },
                 "frame": {
                     "$ref": "#/definitions/LayoutFrameResponse"
                 },
@@ -3188,33 +4179,421 @@
         "LayoutSaveRequest": {
             "type": "object",
             "required": [
-                "elements",
-                "frame",
                 "name"
             ],
             "properties": {
+                "background": {
+                    "$ref": "#/definitions/LayoutBackgroundRequest"
+                },
                 "description": {
                     "type": "string",
                     "maxLength": 1000,
                     "minLength": 1
                 },
                 "elements": {
-                    "description": "Elements holds at least one and at most 10 lanes, as many as a timing device reports.",
+                    "description": "Elements are in stacking order, the last one on top.",
                     "type": "array",
-                    "maxItems": 10,
-                    "minItems": 1,
+                    "maxItems": 50,
                     "items": {
                         "$ref": "#/definitions/LayoutElementRequest"
                     }
                 },
+                "format": {
+                    "$ref": "#/definitions/LayoutFormatRequest"
+                },
                 "frame": {
                     "$ref": "#/definitions/LayoutFrameRequest"
+                },
+                "lanes": {
+                    "description": "Lanes holds at most 10 lanes, as many as a timing device reports.",
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                        "$ref": "#/definitions/LayoutLaneElementRequest"
+                    }
                 },
                 "name": {
                     "description": "Name matches the name in the path and names the file, so 60 characters of up to 4 bytes\nstay within the 255 bytes a file name may have.",
                     "type": "string",
                     "maxLength": 60,
                     "minLength": 1
+                },
+                "palette": {
+                    "$ref": "#/definitions/LayoutPaletteRequest"
+                }
+            }
+        },
+        "LayoutSplitsRequest": {
+            "type": "object",
+            "properties": {
+                "durationS": {
+                    "description": "DurationS is how many seconds a time stays.",
+                    "type": "integer",
+                    "maximum": 60,
+                    "minimum": 1
+                },
+                "gap": {
+                    "description": "Gap is the space between two rows in percent of the height of a row.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "rows": {
+                    "description": "Rows is the number of rows the box is divided into, the most times it shows at once.",
+                    "type": "integer",
+                    "maximum": 10,
+                    "minimum": 1
+                },
+                "style": {
+                    "$ref": "#/definitions/LayoutStyleRequest"
+                }
+            }
+        },
+        "LayoutSplitsResponse": {
+            "type": "object",
+            "properties": {
+                "durationS": {
+                    "description": "DurationS is how many seconds a time stays.",
+                    "type": "integer"
+                },
+                "gap": {
+                    "description": "Gap is the space between two rows in percent of the height of a row.",
+                    "type": "integer"
+                },
+                "rows": {
+                    "type": "integer"
+                },
+                "style": {
+                    "$ref": "#/definitions/LayoutStyleResponse"
+                }
+            }
+        },
+        "LayoutStartListRequest": {
+            "type": "object",
+            "properties": {
+                "gap": {
+                    "description": "Gap is the space between two rows in percent of the height of a row.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "recordBadge": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "rows": {
+                    "description": "Rows is the number of rows the box is divided into, the most lanes it shows.",
+                    "type": "integer",
+                    "maximum": 10,
+                    "minimum": 1
+                },
+                "showBirthYear": {
+                    "type": "boolean"
+                },
+                "showClub": {
+                    "type": "boolean"
+                },
+                "showHeading": {
+                    "description": "ShowHeading draws the event and the heat above the rows, at the height of a row.",
+                    "type": "boolean"
+                },
+                "style": {
+                    "$ref": "#/definitions/LayoutStyleRequest"
+                }
+            }
+        },
+        "LayoutStartListResponse": {
+            "type": "object",
+            "properties": {
+                "gap": {
+                    "description": "Gap is the space between two rows in percent of the height of a row.",
+                    "type": "integer"
+                },
+                "recordBadge": {
+                    "type": "string"
+                },
+                "rows": {
+                    "type": "integer"
+                },
+                "showBirthYear": {
+                    "type": "boolean"
+                },
+                "showClub": {
+                    "type": "boolean"
+                },
+                "showHeading": {
+                    "description": "ShowHeading draws the event and the heat above the rows, at the height of a row.",
+                    "type": "boolean"
+                },
+                "style": {
+                    "$ref": "#/definitions/LayoutStyleResponse"
+                }
+            }
+        },
+        "LayoutStyleRequest": {
+            "type": "object",
+            "properties": {
+                "colors": {
+                    "description": "Colors overrides the palette of the layout, an empty role takes its color from there.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LayoutColorsRequest"
+                        }
+                    ]
+                },
+                "cornerRadius": {
+                    "description": "CornerRadius rounds the rows and the badges in percent of the height of a row.",
+                    "type": "integer",
+                    "maximum": 50,
+                    "minimum": 0
+                },
+                "font": {
+                    "description": "Font names a font of the font list. A missing font, also an empty name, shows the default font of the browser.",
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "textCase": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "upper",
+                        "lower"
+                    ]
+                },
+                "textSize": {
+                    "description": "TextSize is the height of the text in percent of the height of a row.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 10
+                }
+            }
+        },
+        "LayoutStyleResponse": {
+            "type": "object",
+            "properties": {
+                "colors": {
+                    "description": "Colors overrides the palette of the layout, an empty role takes its color from there.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LayoutPaletteResponse"
+                        }
+                    ]
+                },
+                "cornerRadius": {
+                    "description": "CornerRadius rounds the rows and the badges in percent of the height of a row.",
+                    "type": "integer"
+                },
+                "font": {
+                    "type": "string"
+                },
+                "textCase": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "upper",
+                        "lower"
+                    ]
+                },
+                "textSize": {
+                    "description": "TextSize is the height of the text in percent of the height of a row.",
+                    "type": "integer"
+                }
+            }
+        },
+        "LayoutTextRequest": {
+            "type": "object",
+            "properties": {
+                "alignX": {
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "center",
+                        "right"
+                    ]
+                },
+                "alignY": {
+                    "type": "string",
+                    "enum": [
+                        "top",
+                        "middle",
+                        "bottom"
+                    ]
+                },
+                "background": {
+                    "$ref": "#/definitions/LayoutBackgroundRequest"
+                },
+                "color": {
+                    "type": "string"
+                },
+                "cornerRadius": {
+                    "description": "CornerRadius rounds the background in pixels of the reference resolution.",
+                    "type": "number",
+                    "maximum": 1000,
+                    "minimum": 0
+                },
+                "fitToBox": {
+                    "description": "FitToBox shrinks the font down to 6 pt until the text fits its box.",
+                    "type": "boolean"
+                },
+                "font": {
+                    "description": "Font names a font of the font list. A missing font, also an empty name, shows the default font of the browser.",
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "fontSizePt": {
+                    "description": "FontSizePt is a size in points of the reference resolution, which has 96 pixels per inch.",
+                    "type": "number",
+                    "maximum": 1000,
+                    "minimum": 6
+                },
+                "lane": {
+                    "description": "Lane is the lane the placeholders of a lane show when the address of the overlay names none.",
+                    "type": "integer",
+                    "maximum": 10,
+                    "minimum": 0
+                },
+                "lineHeight": {
+                    "description": "LineHeight is the distance of two baselines as a multiple of the font size.",
+                    "type": "number",
+                    "maximum": 3,
+                    "minimum": 0.5
+                },
+                "template": {
+                    "description": "Template may hold the placeholders the Texts page of the reference lists.",
+                    "type": "string",
+                    "maxLength": 1024
+                },
+                "textCase": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "upper",
+                        "lower"
+                    ]
+                }
+            }
+        },
+        "LayoutTextResponse": {
+            "type": "object",
+            "properties": {
+                "alignX": {
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "center",
+                        "right"
+                    ]
+                },
+                "alignY": {
+                    "type": "string",
+                    "enum": [
+                        "top",
+                        "middle",
+                        "bottom"
+                    ]
+                },
+                "background": {
+                    "$ref": "#/definitions/LayoutBackgroundResponse"
+                },
+                "color": {
+                    "type": "string"
+                },
+                "cornerRadius": {
+                    "description": "CornerRadius rounds the background in pixels of the reference resolution.",
+                    "type": "number"
+                },
+                "fitToBox": {
+                    "type": "boolean"
+                },
+                "font": {
+                    "type": "string"
+                },
+                "fontSizePt": {
+                    "description": "FontSizePt is a size in points of the reference resolution, which has 96 pixels per inch.",
+                    "type": "number"
+                },
+                "lane": {
+                    "description": "Lane is the lane the placeholders of a lane show when the address of the overlay names none.",
+                    "type": "integer"
+                },
+                "lineHeight": {
+                    "description": "LineHeight is the distance of two baselines as a multiple of the font size.",
+                    "type": "number"
+                },
+                "template": {
+                    "type": "string"
+                },
+                "textCase": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "upper",
+                        "lower"
+                    ]
+                }
+            }
+        },
+        "LayoutVisibilityRequest": {
+            "type": "object",
+            "properties": {
+                "animation": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "fade",
+                        "slideLeft",
+                        "slideRight",
+                        "slideUp",
+                        "slideDown",
+                        "fold"
+                    ]
+                },
+                "show": {
+                    "type": "string",
+                    "enum": [
+                        "always",
+                        "heat",
+                        "beforeStart",
+                        "running",
+                        "notRunning",
+                        "finished",
+                        "official",
+                        "record",
+                        "recordNew",
+                        "recordEqualled"
+                    ]
+                }
+            }
+        },
+        "LayoutVisibilityResponse": {
+            "type": "object",
+            "properties": {
+                "animation": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "fade",
+                        "slideLeft",
+                        "slideRight",
+                        "slideUp",
+                        "slideDown",
+                        "fold"
+                    ]
+                },
+                "show": {
+                    "type": "string",
+                    "enum": [
+                        "always",
+                        "heat",
+                        "beforeStart",
+                        "running",
+                        "notRunning",
+                        "finished",
+                        "official",
+                        "record",
+                        "recordNew",
+                        "recordEqualled"
+                    ]
                 }
             }
         },

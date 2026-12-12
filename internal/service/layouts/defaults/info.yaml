@@ -1,0 +1,266 @@
+name: Info
+description: null
+frame:
+  width: 1920
+  height: 1080
+background:
+  enabled: false
+  color: '#000000'
+  opacity: 1
+palette:
+  primary: '#155dfd'
+  accent: '#ffba02'
+  text: '#ffffff'
+  ink: '#0f172b'
+  surface: '#0f172af2'
+  row: '#1e3a8ab3'
+format:
+  minutes: auto
+  decimals: 2
+  decimalSeparator: point
+  name: full
+lanes: []
+elements:
+  - id: timer
+    kind: text
+    name: ""
+    x: 0.05
+    y: 0.838889
+    w: 0.088542
+    h: 0.051852
+    locked: false
+    visibility:
+      show: heat
+      animation: none
+    text:
+      template: ""
+      font: system:Barlow-ExtraBold
+      fontSizePt: 27.0
+      fitToBox: true
+      color: $text
+      alignX: center
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: true
+        color: $primary
+        opacity: 1
+      textCase: none
+      cornerRadius: 6
+      lane: 1
+  - id: heading
+    kind: heading
+    name: ""
+    x: 0.05
+    y: 0.898148
+    w: 0.45
+    h: 0.051852
+    locked: false
+    visibility:
+      show: heat
+      animation: none
+    heading:
+      style:
+        font: system:Barlow-Bold
+        textSize: 43
+        textCase: upper
+        colors:
+          primary: ""
+          accent: ""
+          text: ""
+          ink: ""
+          surface: ""
+          row: ""
+        cornerRadius: 11
+      align: left
+      background: true
+      showPhase: false
+  - id: recordHead
+    kind: text
+    name: ""
+    x: 0.55
+    y: 0.838889
+    w: 0.4
+    h: 0.051852
+    locked: false
+    visibility:
+      show: record
+      animation: slideLeft
+    text:
+      template: ""
+      font: system:Barlow-Bold
+      fontSizePt: 18.0
+      fitToBox: true
+      color: $ink
+      alignX: center
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: true
+        color: $accent
+        opacity: 1
+      textCase: upper
+      cornerRadius: 6
+      lane: 1
+  - id: recordNew
+    kind: text
+    name: ""
+    x: 0.5625
+    y: 0.838889
+    w: 0.229167
+    h: 0.051852
+    locked: false
+    visibility:
+      show: recordNew
+      animation: slideLeft
+    text:
+      template: ""
+      font: system:Barlow-Bold
+      fontSizePt: 18.0
+      fitToBox: true
+      color: $ink
+      alignX: left
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: false
+        color: '#000000'
+        opacity: 1
+      textCase: upper
+      cornerRadius: 0
+      lane: 1
+  - id: recordEqualled
+    kind: text
+    name: ""
+    x: 0.5625
+    y: 0.838889
+    w: 0.229167
+    h: 0.051852
+    locked: false
+    visibility:
+      show: recordEqualled
+      animation: slideLeft
+    text:
+      template: ""
+      font: system:Barlow-Bold
+      fontSizePt: 18.0
+      fitToBox: true
+      color: $ink
+      alignX: left
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: false
+        color: '#000000'
+        opacity: 1
+      textCase: upper
+      cornerRadius: 0
+      lane: 1
+  - id: recordPrevious
+    kind: text
+    name: ""
+    x: 0.791667
+    y: 0.838889
+    w: 0.145833
+    h: 0.051852
+    locked: false
+    visibility:
+      show: record
+      animation: slideLeft
+    text:
+      template: ""
+      font: system:Barlow-Bold
+      fontSizePt: 18.0
+      fitToBox: true
+      color: $ink
+      alignX: right
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: false
+        color: '#000000'
+        opacity: 1
+      textCase: upper
+      cornerRadius: 0
+      lane: 1
+  - id: recordBody
+    kind: text
+    name: ""
+    x: 0.55
+    y: 0.898148
+    w: 0.4
+    h: 0.051852
+    locked: false
+    visibility:
+      show: record
+      animation: slideLeft
+    text:
+      template: ""
+      font: system:Barlow-Bold
+      fontSizePt: 18.0
+      fitToBox: true
+      color: $text
+      alignX: center
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: true
+        color: $surface
+        opacity: 1
+      textCase: upper
+      cornerRadius: 6
+      lane: 1
+  - id: recordName
+    kind: text
+    name: ""
+    x: 0.5625
+    y: 0.898148
+    w: 0.270833
+    h: 0.051852
+    locked: false
+    visibility:
+      show: record
+      animation: slideLeft
+    text:
+      template: ""
+      font: system:Barlow-Bold
+      fontSizePt: 18.0
+      fitToBox: true
+      color: $text
+      alignX: left
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: false
+        color: '#000000'
+        opacity: 1
+      textCase: upper
+      cornerRadius: 0
+      lane: 1
+  - id: recordTime
+    kind: text
+    name: ""
+    x: 0.85
+    y: 0.898148
+    w: 0.1
+    h: 0.051852
+    locked: false
+    visibility:
+      show: record
+      animation: slideLeft
+    text:
+      template: ""
+      font: system:Barlow-Bold
+      fontSizePt: 18.0
+      fitToBox: true
+      color: $text
+      alignX: center
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: true
+        color: $primary
+        opacity: 1
+      textCase: none
+      cornerRadius: 6
+      lane: 1

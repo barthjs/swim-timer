@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { characterMeasure, loadFontFace } from '@/lib/browser/fonts';
+import { characterMeasure, loadFontFace, tabularMeasure } from '@/lib/browser/fonts';
 
 describe('loadFontFace', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -56,5 +56,26 @@ describe('characterMeasure', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
     expect(characterMeasure('brand')).toBeNull();
+  });
+});
+
+describe('tabularMeasure', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('measures figures at equal width in the page and every other character with the given measure', () => {
+    const styles: string[] = [];
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      styles.push(this.style.fontVariantNumeric);
+      return new DOMRect(0, 0, 60, 100);
+    });
+    const measure = vi.fn<(text: string) => number>((text: string) => text.length * 0.5);
+
+    const tabular = tabularMeasure('brand', measure);
+
+    expect(tabular('a100:')).toBeCloseTo(2.8);
+    expect(measure).toHaveBeenCalledExactlyOnceWith('a:');
+    expect(styles).toEqual(['tabular-nums', 'tabular-nums']);
   });
 });

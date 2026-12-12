@@ -10,25 +10,31 @@ import { unionBounds } from '@/lib/editor/geometry';
 import { laneAngle, laneBounds } from '@/lib/layout/lanes';
 
 // The place of the movable selection in pixels of the reference resolution, like the transform panel of Affinity,
-// and the corners of a single lane in a second tab, which distort it.
-// Several lanes move and scale together through the bounds of all of them, a single lane also turns.
-// Locked lanes keep their place, so the panel names that instead of fields.
+// and the corners of a single lane in a second tab, which distort it. Several lanes or elements move and scale
+// together through the bounds of all of them, a single lane or element that turns also turns.
+// A selection of lanes and elements together, and locked ones, keep their place, so the panel names that instead of fields.
 const { t } = useI18n();
 const layoutForm = useLayoutForm();
-const { movableLanes } = layoutForm;
+const { editor, movableLanes, movableElements, movableRotation } = layoutForm;
+const { locked: ratioLocked, toggle: toggleRatioLock } = editor.ratioLock;
 
-const movableBounds = computed(() => unionBounds(movableLanes.value.map(laneBounds)));
+const laneBoundsOfSelection = computed(() =>
+  movableElements.value.length === 0 ? unionBounds(movableLanes.value.map(laneBounds)) : null,
+);
+const elementBounds = computed(() =>
+  movableLanes.value.length === 0 ? layoutForm.movableBounds.value : null,
+);
 
 // A lane stores only its corners, so the rotation is the angle of its top edge in whole degrees
-const rotation = computed(() => {
+const laneRotation = computed(() => {
   const [lane] = movableLanes.value;
   return movableLanes.value.length === 1 && lane ? Math.round(laneAngle(lane)) : null;
 });
 
 /** Turns the single selected lane to the entered angle. */
-function onRotate(degrees: number): void {
-  if (rotation.value === null) return;
-  layoutForm.rotateSelection(degrees - rotation.value);
+function onRotateLane(degrees: number): void {
+  if (laneRotation.value === null) return;
+  layoutForm.rotateSelection(degrees - laneRotation.value);
 }
 </script>
 
@@ -42,17 +48,27 @@ function onRotate(degrees: number): void {
   >
     <template #transform>
       <EditorTransformFields
-        v-if="movableBounds"
-        :bounds="movableBounds"
+        v-if="elementBounds"
+        :bounds="elementBounds"
         unit="px"
-        :rotation="rotation"
+        :rotation="movableRotation"
+        :ratio-locked="ratioLocked"
         @change="layoutForm.transformSelection"
-        @rotate="onRotate"
+        @rotate="layoutForm.rotateSelection"
+        @toggle-ratio="toggleRatioLock"
+      />
+      <EditorTransformFields
+        v-else-if="laneBoundsOfSelection"
+        :bounds="laneBoundsOfSelection"
+        unit="px"
+        :rotation="laneRotation"
+        @change="layoutForm.transformSelection"
+        @rotate="onRotateLane"
       />
       <p v-else class="text-muted text-sm">{{ t('editor.transform.empty') }}</p>
     </template>
     <template #corners>
-      <LaneCornerFields v-if="movableLanes.length === 1" />
+      <LaneCornerFields v-if="movableLanes.length === 1 && movableElements.length === 0" />
       <p v-else class="text-muted text-sm">{{ t('pages.editor.corners.empty') }}</p>
     </template>
   </EditorStudioPanel>

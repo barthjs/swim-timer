@@ -7,65 +7,22 @@ const routes: RouteRecordRaw[] = [
     component: OverlayLayout,
     children: [
       {
-        path: 'ar/:layout',
-        name: 'overlayAr',
+        path: ':layout',
+        name: 'overlay',
         meta: {
-          titleKey: 'overlays.ar',
+          titleKey: 'overlays.title',
           titleParams: (route) => ({
             layout: String(route.params.layout),
           }),
         },
-        component: async () => import('@/pages/overlays/AROverlay.vue'),
-      },
-      {
-        path: 'info',
-        name: 'overlayInfo',
-        meta: {
-          titleKey: 'overlays.info',
-        },
-        component: async () => import('@/pages/overlays/InfoOverlay.vue'),
-      },
-      {
-        path: 'lane/:number',
-        name: 'overlayLane',
-        meta: {
-          titleKey: 'overlays.lane',
-          titleParams: (route) => ({
-            number: String(route.params.number),
-          }),
-        },
-        component: async () => import('@/pages/overlays/LaneOverlay.vue'),
-      },
-      {
-        path: 'splits',
-        name: 'overlaySplits',
-        meta: {
-          titleKey: 'overlays.splits',
-        },
-        component: async () => import('@/pages/overlays/SplitsOverlay.vue'),
-      },
-      {
-        path: 'startlist',
-        name: 'overlayStartList',
-        meta: {
-          titleKey: 'overlays.startList',
-        },
-        component: async () => import('@/pages/overlays/StartListOverlay.vue'),
-      },
-      {
-        path: 'timer',
-        name: 'overlayTimer',
-        meta: {
-          titleKey: 'overlays.timer',
-        },
-        component: async () => import('@/pages/overlays/TimerOverlay.vue'),
+        component: async () => import('@/pages/overlays/LayoutOverlay.vue'),
       },
     ],
   },
 ];
 
 /**
- * Only knows the overlay pages. An unknown path renders nothing,
+ * Only knows the overlay of a layout. An unknown path renders nothing,
  * since no fallback page makes sense in a video.
  */
 export const overlayRouter = createRouter({

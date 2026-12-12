@@ -20,7 +20,7 @@ func TestNewStores(t *testing.T) {
 		storage, err := app.NewStorage(zerolog.Nop(), cfg)
 		require.NoError(t, err)
 
-		stores := app.NewStores(t.Context(), zerolog.Nop(), storage)
+		stores := app.NewStores(t.Context(), zerolog.Nop(), storage, nil, nil)
 
 		require.NotNil(t, stores.Meet)
 		require.NotNil(t, stores.Layout)

@@ -1,4 +1,12 @@
 {
+  "layout": {
+    "ar": "AR-Bahnen",
+    "info": "Info",
+    "lane": "Bahninfo",
+    "splits": "Zwischenzeiten",
+    "startlist": "Startliste",
+    "timer": "Timer"
+  },
   "tray": {
     "open": "Im Browser öffnen",
     "quit": "Beenden"

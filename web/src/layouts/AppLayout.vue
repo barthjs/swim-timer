@@ -67,6 +67,14 @@ const navItems = computed<NavigationMenuItem[]>(() => [
     exact: true,
   },
   {
+    label: t('admin.nav.scoreboard'),
+    icon: 'i-lucide-monitor',
+    to: {
+      name: 'scoreboard',
+    },
+    target: '_blank',
+  },
+  {
     label: t('admin.nav.meet'),
     icon: 'i-lucide-calendar-range',
     to: {

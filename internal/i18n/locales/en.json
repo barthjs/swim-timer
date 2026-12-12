@@ -1,4 +1,12 @@
 {
+  "layout": {
+    "ar": "AR lanes",
+    "info": "Info",
+    "lane": "Lane info",
+    "splits": "Splits",
+    "startlist": "Start list",
+    "timer": "Timer"
+  },
   "tray": {
     "open": "Open in the browser",
     "quit": "Quit"

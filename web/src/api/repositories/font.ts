@@ -2,7 +2,7 @@ import { apiFetch, UPLOAD_TIMEOUT_MS } from '@/api/client/client';
 import type { FontResponse } from '@/api/types/font';
 
 export const fontRepository = {
-  /** Returns the fonts of the operating system of the server, followed by the uploaded ones. */
+  /** Returns the fonts of the application and of the operating system of the server, followed by the uploaded ones. */
   async list(): Promise<FontResponse[]> {
     return apiFetch('/fonts', {
       method: 'GET',

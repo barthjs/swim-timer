@@ -1,0 +1,50 @@
+name: Timer
+description: null
+frame:
+  width: 1920
+  height: 1080
+background:
+  enabled: false
+  color: '#000000'
+  opacity: 1
+palette:
+  primary: '#155dfd'
+  accent: '#ffba02'
+  text: '#ffffff'
+  ink: '#0f172b'
+  surface: '#0f172af2'
+  row: '#1e3a8ab3'
+format:
+  minutes: auto
+  decimals: 2
+  decimalSeparator: point
+  name: full
+lanes: []
+elements:
+  - id: timer
+    kind: text
+    name: ""
+    x: 0.05
+    y: 0.898148
+    w: 0.088542
+    h: 0.051852
+    locked: false
+    visibility:
+      show: heat
+      animation: none
+    text:
+      template: ""
+      font: system:Barlow-ExtraBold
+      fontSizePt: 27.0
+      fitToBox: true
+      color: $text
+      alignX: center
+      alignY: middle
+      lineHeight: 1.2
+      background:
+        enabled: true
+        color: $primary
+        opacity: 1
+      textCase: none
+      cornerRadius: 6
+      lane: 1

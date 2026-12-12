@@ -1,40 +1,42 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { onBeforeRouteLeave } from 'vue-router';
-import type { Form, FormErrorEvent, FormSchema } from '@nuxt/ui';
+import { onBeforeRouteLeave, useRoute } from 'vue-router';
+import type { DropdownMenuItem, Form, FormErrorEvent, FormSchema } from '@nuxt/ui';
+import { useLocalStorage } from '@vueuse/core';
 
+import type { AssetResponse } from '@/api/types/asset';
 import EditorStudio from '@/components/editor/EditorStudio.vue';
 import EditorToolColumn, { type EditorToolItem } from '@/components/editor/EditorToolColumn.vue';
 import EditorToolbar from '@/components/editor/EditorToolbar.vue';
+import ElementLayersPanel from '@/components/layout-editor/ElementLayersPanel.vue';
 import LaneLayersPanel from '@/components/layout-editor/LaneLayersPanel.vue';
-import LaneContextBar from '@/components/layout-editor/LaneContextBar.vue';
-import LaneTransformPanel from '@/components/layout-editor/LaneTransformPanel.vue';
 import LayoutCanvas from '@/components/layout-editor/LayoutCanvas.vue';
+import LayoutContextBar from '@/components/layout-editor/LayoutContextBar.vue';
 import LayoutDocumentModal from '@/components/layout-editor/LayoutDocumentModal.vue';
 import LayoutHelpModal from '@/components/layout-editor/LayoutHelpModal.vue';
 import LayoutPicker from '@/components/layout-editor/LayoutPicker.vue';
+import LayoutTransformPanel from '@/components/layout-editor/LayoutTransformPanel.vue';
 import { useEditorShortcuts } from '@/composables/editor/useEditorShortcuts';
 import { useEditorWorkspace } from '@/composables/editor/useEditorWorkspace';
 import { useFormValidation } from '@/composables/form/useFormValidation';
-import { provideLayoutForm, type LanePlacement } from '@/composables/layout/useLayoutForm';
+import {
+  provideLayoutForm,
+  type CreatedKind,
+  type ElementPlacement,
+} from '@/composables/layout/useLayoutForm';
 import { useSaveShortcut } from '@/composables/form/useSaveShortcut';
 import { usePasteUpload } from '@/composables/ui/usePasteUpload';
 import { useShortcutLabels } from '@/composables/ui/useShortcutLabels';
 import { useUnloadGuard } from '@/composables/ui/useUnloadGuard';
 import { EDITOR_SHORTCUTS, shortcutKeys } from '@/lib/editor/shortcuts';
 import { FORM_VALIDATE_ON } from '@/lib/form/validation';
-import {
-  LAYOUT_DESCRIPTION_MAX,
-  LAYOUT_KINDS,
-  LAYOUT_NAME_MAX,
-  type EditorLayout,
-} from '@/lib/layout/lanes';
+import { LAYOUT_KINDS, LAYOUT_LIMITS, type EditorLayout } from '@/lib/layout/layout';
 import { LAYOUT_EDITOR_SHORTCUTS } from '@/lib/layout/layoutEditorShortcuts';
 import { shortcutDefinition } from '@/lib/ui/shortcuts';
 import { useLiveStore } from '@/stores/live';
 
-// How far the arrow keys move the selected lanes, in pixels of the reference resolution
+// How far the arrow keys move the selected lanes and elements, in pixels of the reference resolution
 const NUDGE_STEP = 1;
 const NUDGE_STEP_LARGE = 10;
 
@@ -53,19 +55,30 @@ const layoutForm = provideLayoutForm(form);
 const { editor } = layoutForm;
 const { selection, history, backgroundImage } = editor;
 
-// The view mode shows the background image with the lanes as the AR overlay draws them.
-// A drag or a marquee keeps the keys from changing the lanes under the pointer.
+// The view mode shows the background image with the layout as the overlay draws it.
+// A drag or a marquee keeps the keys from changing the lanes and elements under the pointer.
 const workspace = useEditorWorkspace({
   storageKey: 'editor',
   onEnterViewMode: () => selection.clear(),
-  onEscape: () => selection.clear(),
+  onEscape: () => layoutForm.clearSelection(),
   onTab: (step) => selection.selectNext(step),
   busy: () => canvas.value?.dragging ?? false,
   gridStep: GRID_STEP_PX,
 });
 const { sidebarOpen, viewMode, helpOpen, fullscreen, whenEditing, tool } = workspace;
 
-// The tools of the canvas, selecting, moving the canvas, zooming, and drawing a new lane
+// The image the image tool places, uploaded when the tool is chosen
+const pendingAsset = ref<AssetResponse | null>(null);
+// The hidden file input that uploads an image for the image tool
+const assetInput = useTemplateRef<HTMLInputElement>('assetInput');
+
+/** Chooses the image tool with an image to place. */
+function chooseImageTool(asset: AssetResponse): void {
+  pendingAsset.value = asset;
+  tool.value = 'image';
+}
+
+// The tools of the canvas, selecting, moving the canvas, zooming, and drawing a new lane, text, image, or list
 const tools = computed<EditorToolItem[]>(() => [
   {
     value: 'select',
@@ -93,17 +106,86 @@ const tools = computed<EditorToolItem[]>(() => [
     kbds: keyLabels(shortcutKeys(LAYOUT_EDITOR_SHORTCUTS.laneTool)),
     disabled: !layoutForm.canAddLane.value,
   },
+  {
+    value: 'text',
+    icon: LAYOUT_KINDS.text.icon,
+    label: t('pages.editor.addText'),
+    kbds: keyLabels(shortcutKeys(LAYOUT_EDITOR_SHORTCUTS.textTool)),
+    disabled: !canAddElement.value,
+  },
+  {
+    value: 'image',
+    icon: 'i-lucide-image-plus',
+    label: t('pages.editor.addImage'),
+    kbds: keyLabels(shortcutKeys(LAYOUT_EDITOR_SHORTCUTS.imageTool)),
+    disabled: !canAddElement.value,
+    action: () => assetInput.value?.click(),
+  },
+  {
+    value: 'splits',
+    icon: LAYOUT_KINDS.splits.icon,
+    label: t('pages.editor.addSplits'),
+    disabled: !canAddElement.value,
+  },
+  {
+    value: 'startList',
+    icon: LAYOUT_KINDS.startList.icon,
+    label: t('pages.editor.addStartList'),
+    disabled: !canAddElement.value,
+  },
+  {
+    value: 'heading',
+    icon: LAYOUT_KINDS.heading.icon,
+    label: t('pages.editor.addHeading'),
+    disabled: !canAddElement.value,
+  },
+  {
+    value: 'laneRow',
+    icon: LAYOUT_KINDS.laneRow.icon,
+    label: t('pages.editor.addLaneRow'),
+    disabled: !canAddElement.value,
+  },
 ]);
 
-// A layout with the most lanes it may hold takes no further one, so the lane tool gives way to selecting
-watch(layoutForm.canAddLane, (canAdd) => {
-  if (!canAdd && tool.value === 'lane') tool.value = 'select';
-});
+// Whether a further element fits on the top level of the layout
+const canAddElement = computed(() => layoutForm.layout.elements.length < LAYOUT_LIMITS.elements);
 
-/** Creates a lane where the lane tool drew or clicked, then goes back to selecting. */
-function onDraw(placement: LanePlacement): void {
-  layoutForm.addLane(placement);
+// A layout that takes no further lane or element of the chosen tool gives way to selecting
+watch(
+  () =>
+    (tool.value === 'lane' && !layoutForm.canAddLane.value) ||
+    (['text', 'image', 'splits', 'startList', 'heading', 'laneRow'].includes(tool.value) &&
+      !canAddElement.value),
+  (full) => {
+    if (full) tool.value = 'select';
+  },
+);
+
+/** Creates the lane or the element of the chosen tool where it was drawn or clicked, then goes back to selecting. */
+function onDraw(placement: ElementPlacement): void {
+  if (tool.value === 'image') {
+    if (pendingAsset.value) layoutForm.addImage(pendingAsset.value, placement);
+  } else if (isCreatedKind(tool.value)) {
+    layoutForm.addKind(tool.value, placement);
+  }
   tool.value = 'select';
+}
+
+/** Reports whether a tool creates a lane, a text, a list, a heading, or a lane row. */
+function isCreatedKind(value: string): value is CreatedKind {
+  return ['lane', 'text', 'splits', 'startList', 'heading', 'laneRow'].includes(value);
+}
+
+/** Uploads the chosen image and chooses the image tool with it. */
+async function onAssetChange(event: Event): Promise<void> {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement)) return;
+  const file = input.files?.[0] ?? null;
+  // Resetting the input lets choosing the same file again trigger another change
+  input.value = '';
+  if (!file) return;
+  const asset = await layoutForm.files.uploadAsset(file);
+  if (asset) chooseImageTool(asset);
 }
 
 // The hidden file input that picks the background image of the layout
@@ -122,10 +204,10 @@ usePasteUpload(
 const { validate } = useFormValidation<EditorLayout>(() => ({
   name: {
     required: 'required',
-    max: LAYOUT_NAME_MAX,
+    max: LAYOUT_LIMITS.name,
   },
   description: {
-    max: LAYOUT_DESCRIPTION_MAX,
+    max: LAYOUT_LIMITS.description,
   },
 }));
 
@@ -146,12 +228,35 @@ function onImageChange(event: Event): void {
 }
 
 const liveStore = useLiveStore();
+const route = useRoute();
+
+// Whether the safe areas of television show and snap like the guides, which the browser keeps
+const safeAreas = useLocalStorage('editor.safeAreas', true);
+const safeAreaViewItems = computed<DropdownMenuItem[]>(() => [
+  {
+    label: t('pages.editor.safeAreas'),
+    icon: 'i-lucide-scan',
+    type: 'checkbox',
+    checked: safeAreas.value,
+    onUpdateChecked: (checked: boolean) => {
+      safeAreas.value = checked;
+    },
+    // The menu stays open like for the other view options
+    onSelect: (event: Event) => event.preventDefault(),
+  },
+]);
 
 onMounted(async () => {
   liveStore.connect();
-  await layoutForm.loadLayoutNames();
+  await Promise.all([layoutForm.loadLayouts(), layoutForm.files.load()]);
 
-  // Open the first layout right away, so the editor is not empty when layouts exist
+  // The layout that ?layout= in the address names opens first, else the first one,
+  // so the editor is not empty when layouts exist.
+  const requested = typeof route.query.layout === 'string' ? route.query.layout : null;
+  if (requested && layoutForm.layoutNames.value.includes(requested)) {
+    await layoutForm.selectLayout(requested);
+    return;
+  }
   const first = layoutForm.layoutNames.value[0];
   if (first && !layoutForm.loaded.value) {
     await layoutForm.selectLayout(first);
@@ -164,7 +269,7 @@ const laneShortcuts = Object.fromEntries(
     digit,
     whenEditing(() => {
       const number = digit === '0' ? 10 : Number(digit);
-      const lane = layoutForm.lanes.value.find((element) => element.lane?.number === number);
+      const lane = layoutForm.lanes.value.find((element) => element.lane.number === number);
       if (lane) selection.selectOnly(lane.id);
     }),
   ]),
@@ -178,7 +283,7 @@ useEditorShortcuts({
     if (layoutForm.loaded.value) selection.selectAll();
   },
   pickImage: () => imageInput.value?.click(),
-  nudge: layoutForm.nudgeLanes,
+  nudge: layoutForm.nudge,
   nudgeStep: NUDGE_STEP,
   nudgeStepLarge: NUDGE_STEP_LARGE,
   extra: {
@@ -187,6 +292,39 @@ useEditorShortcuts({
     [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.laneTool)]: whenEditing(() => {
       if (layoutForm.canAddLane.value) tool.value = 'lane';
     }),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.textTool)]: whenEditing(() => {
+      if (canAddElement.value) tool.value = 'text';
+    }),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.imageTool)]: whenEditing(() => {
+      if (canAddElement.value) assetInput.value?.click();
+    }),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.copy)]: whenEditing(() =>
+      layoutForm.copyElements(),
+    ),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.paste)]: whenEditing(() =>
+      layoutForm.pasteElements(),
+    ),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.duplicate)]: whenEditing(() =>
+      layoutForm.duplicateElements(),
+    ),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.group)]: whenEditing(() =>
+      layoutForm.groupSelection(),
+    ),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.ungroup)]: whenEditing(() =>
+      layoutForm.ungroupSelection(),
+    ),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.bringForward)]: whenEditing(() =>
+      layoutForm.restack('forward'),
+    ),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.sendBackward)]: whenEditing(() =>
+      layoutForm.restack('backward'),
+    ),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.bringToFront)]: whenEditing(() =>
+      layoutForm.restack('front'),
+    ),
+    [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.sendToBack)]: whenEditing(() =>
+      layoutForm.restack('back'),
+    ),
     [shortcutDefinition(LAYOUT_EDITOR_SHORTCUTS.remove)]: whenEditing(() =>
       layoutForm.removeSelected(),
     ),
@@ -215,7 +353,7 @@ const saveLabel = computed(() =>
 );
 
 // The fields of the document setup, whose errors open it, since they are out of sight in a closed dialog
-const DOCUMENT_FIELDS = ['name', 'description', 'frame.'];
+const DOCUMENT_FIELDS = ['name', 'description', 'frame.', 'background.', 'palette.', 'format.'];
 
 /** Opens the document setup when one of its fields has an error. */
 function showDocumentErrors(names: (string | undefined)[]): void {
@@ -254,16 +392,24 @@ onBeforeRouteLeave(async () => layoutForm.confirmDiscard());
     }"
   >
     <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="onImageChange" />
+    <input
+      ref="assetInput"
+      type="file"
+      accept="image/png,image/jpeg"
+      class="hidden"
+      @change="onAssetChange"
+    />
 
     <EditorToolbar
       :workspace="workspace"
       :history="history"
       :zoom="canvas?.actualZoom ?? 1"
       :has-selection="selection.selected.value.size > 0"
-      :align-count="layoutForm.movableLanes.value.length"
+      :align-count="layoutForm.movableCount.value"
       :image="backgroundImage"
       :image-label="t('pages.editor.backgroundImage')"
       :guides="editor.guides"
+      :extra-view-items="safeAreaViewItems"
       unit="px"
       @zoom-in="canvas?.zoomBy(ZOOM_STEP)"
       @zoom-out="canvas?.zoomBy(1 / ZOOM_STEP)"
@@ -307,7 +453,7 @@ onBeforeRouteLeave(async () => layoutForm.confirmDiscard());
       </template>
     </EditorToolbar>
 
-    <LaneContextBar />
+    <LayoutContextBar />
 
     <UAlert
       v-if="backgroundImage.url.value && backgroundImage.mismatch.value"
@@ -349,6 +495,7 @@ onBeforeRouteLeave(async () => layoutForm.confirmDiscard());
           :grid="workspace.grid"
           :tool="tool"
           :view-mode="viewMode"
+          :safe-areas="safeAreas"
           @draw="onDraw"
         />
       </div>
@@ -366,7 +513,8 @@ onBeforeRouteLeave(async () => layoutForm.confirmDiscard());
         @error="onError"
       >
         <EditorStudio v-model:open="sidebarOpen" storage-key="editor">
-          <LaneTransformPanel />
+          <LayoutTransformPanel />
+          <ElementLayersPanel />
           <LaneLayersPanel />
         </EditorStudio>
         <LayoutDocumentModal />

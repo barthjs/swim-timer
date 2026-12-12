@@ -1,0 +1,51 @@
+name: Lane info
+description: null
+frame:
+  width: 1920
+  height: 1080
+background:
+  enabled: false
+  color: '#000000'
+  opacity: 1
+palette:
+  primary: '#155dfd'
+  accent: '#ffba02'
+  text: '#ffffff'
+  ink: '#0f172b'
+  surface: '#0f172af2'
+  row: '#1e3a8ab3'
+format:
+  minutes: auto
+  decimals: 2
+  decimalSeparator: point
+  name: full
+lanes: []
+elements:
+  - id: row
+    kind: laneRow
+    name: ""
+    x: 0.05
+    y: 0.905556
+    w: 0.9
+    h: 0.044444
+    locked: false
+    visibility:
+      show: heat
+      animation: slideRight
+    laneRow:
+      style:
+        font: system:Barlow-ExtraBold
+        textSize: 63
+        textCase: upper
+        colors:
+          primary: ""
+          accent: ""
+          text: ""
+          ink: ""
+          surface: ""
+          row: ""
+        cornerRadius: 0
+      align: left
+      lane: 1
+      showBirthYear: true
+      showClub: true

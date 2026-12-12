@@ -22,9 +22,15 @@ const OVERLAY_FILES = [
 
 /** The components the overlays show, styled with scoped CSS instead of Tailwind. */
 const OVERLAY_CONTENT_FILES = [
-  'src/components/overlay/ArLaneContent.vue',
+  'src/components/overlay/ElementContent.vue',
+  'src/components/overlay/HeadingContent.vue',
+  'src/components/overlay/LaneRowContent.vue',
   'src/components/overlay/HeatHeading.vue',
-  'src/components/overlay/RecordBannerContent.vue',
+  'src/components/overlay/LaneContent.vue',
+  'src/components/overlay/OverlayCanvas.vue',
+  'src/components/overlay/OverlayElement.vue',
+  'src/components/overlay/SplitsContent.vue',
+  'src/components/overlay/StartListContent.vue',
 ];
 
 /** Forbids imports from a parent folder, so moving a file keeps its imports valid. */
@@ -313,6 +319,7 @@ export default defineConfigWithVueTs(
       '^lane$',
       '^loupe-outline$',
       '^outline-only$',
+      '^safe-area(-action|-title)?$',
       '^table-toolbar-controls$',
     ],
     rules: {

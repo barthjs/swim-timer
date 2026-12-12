@@ -93,8 +93,10 @@ func (a *API) apiRoutes(r chi.Router) {
 		r.Get("/meta", a.metaGetHandler)
 		r.Get("/ping", a.pingGetHandler)
 
+		a.assetRoutes(r)
 		a.authRoutes(r)
 		a.configRoutes(r)
+		a.fontRoutes(r)
 		a.liveRoutes(r)
 		a.meetRoutes(r)
 		a.layoutRoutes(r)
@@ -105,6 +107,24 @@ func (a *API) apiRoutes(r chi.Router) {
 		a.timingRoutes(r)
 		a.updateRoutes(r)
 		a.webhookRoutes(r)
+	})
+}
+
+// assetRoutes registers the routes of the images the layouts show under "/assets".
+// The overlays load the images without a session.
+func (a *API) assetRoutes(r chi.Router) {
+	r.Route("/assets", func(r chi.Router) {
+		r.Use(gorillaHandlers.CompressHandler, a.sm.LoadAndSave)
+
+		r.Get("/{name}", a.assetGetHandler)
+
+		r.Group(func(r chi.Router) {
+			r.Use(a.requireAuthentication)
+
+			r.Get("/", a.assetListHandler)
+			r.With(server.BodyLimit(uploadBodyLimit(maxAssetUploadMB)), server.Timeout(uploadTimeout)).Post("/", a.assetCreateHandler)
+			r.Delete("/{name}", a.assetDeleteHandler)
+		})
 	})
 }
 
@@ -162,6 +182,24 @@ func (a *API) meetRoutes(r chi.Router) {
 			})
 
 			r.With(a.rateLimitPerIP("meet:reload", meetReloadRateLimit, meetReloadRateLimitWindow)).Post("/reload", a.meetReloadHandler)
+		})
+	})
+}
+
+// fontRoutes registers the routes of the fonts the layouts use under "/fonts".
+// The overlays load the fonts and their extent without a session.
+func (a *API) fontRoutes(r chi.Router) {
+	r.Route("/fonts", func(r chi.Router) {
+		r.Use(gorillaHandlers.CompressHandler, a.sm.LoadAndSave)
+
+		r.Get("/", a.fontListHandler)
+		r.Get("/{name}", a.fontGetHandler)
+
+		r.Group(func(r chi.Router) {
+			r.Use(a.requireAuthentication)
+
+			r.With(server.BodyLimit(uploadBodyLimit(maxFontUploadMB)), server.Timeout(uploadTimeout)).Post("/", a.fontCreateHandler)
+			r.Delete("/{name}", a.fontDeleteHandler)
 		})
 	})
 }

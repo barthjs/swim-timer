@@ -2,19 +2,30 @@ import type { ShortcutMap } from '@/lib/editor/shortcuts';
 
 /**
  * The keyboard shortcuts of the layout editor beside those every editor offers.
- * Tab steps through the lanes while no control has the focus, see useEditorWorkspace.
+ * Tab steps through the lanes and the elements while no control has the focus, see useEditorWorkspace.
  */
 export const LAYOUT_EDITOR_SHORTCUTS = {
-  nextLane: ['tab'],
-  previousLane: ['shift', 'tab'],
+  copy: ['meta', 'c'],
+  paste: ['meta', 'v'],
+  duplicate: ['meta', 'd'],
+  nextElement: ['tab'],
+  previousElement: ['shift', 'tab'],
   laneTool: ['m'],
+  textTool: ['t'],
+  imageTool: ['shift', 'i'],
   copyProperties: ['meta', 'alt', 'c'],
   pasteProperties: ['meta', 'alt', 'v'],
-  documentSetup: ['meta', 'alt', 'p'],
   remove: ['delete'],
   removeAlternative: ['backspace'],
   lock: ['l'],
   align: ['a'],
+  documentSetup: ['meta', 'alt', 'p'],
+  group: ['meta', 'g'],
+  ungroup: ['meta', 'shift', 'g'],
+  bringForward: ['pageup'],
+  sendBackward: ['pagedown'],
+  bringToFront: ['home'],
+  sendToBack: ['end'],
 } as const satisfies ShortcutMap;
 
 export type LayoutEditorShortcut = keyof typeof LAYOUT_EDITOR_SHORTCUTS;

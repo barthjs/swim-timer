@@ -2,17 +2,15 @@ import type { LiveHeat } from '@/api/types/live';
 import {
   CornerKey,
   type Fraction,
-  type LayoutElementKind,
-  type LayoutElementResponse,
+  type LayoutLaneElementResponse,
   type LayoutLaneRequest,
   type LayoutPointResponse,
-  type LayoutResponse,
-  type LayoutSaveRequest,
+  type LayoutStyleRequest,
+  type LayoutVisibilityRequest,
   TextAnchor,
 } from '@/api/types/layout';
 import { newElementId } from '@/lib/editor/elements';
 import { pointsBounds, rotatePoint, type Bounds, type Point } from '@/lib/editor/geometry';
-import type { ElementKind } from '@/lib/editor/kinds';
 import { rowCells } from '@/lib/editor/placement';
 import type { Sequence } from '@/lib/editor/sequence';
 import type { PointTargets, Segment } from '@/lib/editor/snap';
@@ -50,19 +48,6 @@ const FRACTION_TOLERANCE = 0.001;
 
 export const CORNERS = Object.values(CornerKey);
 
-/** The reference resolution of a new layout, the usual size of a browser source. */
-export const DEFAULT_FRAME_WIDTH = 1920;
-export const DEFAULT_FRAME_HEIGHT = 1080;
-
-/** The range the backend accepts for the reference resolution of a layout. */
-export const DIMENSION_MIN = 1;
-export const DIMENSION_MAX = 100000;
-
-/** The text size of a new lane and the range the backend accepts, in percent of the lane height. */
-export const DEFAULT_TEXT_SIZE = 64;
-export const TEXT_SIZE_MIN = 10;
-export const TEXT_SIZE_MAX = 100;
-
 /**
  * The gap between the lanes that distributing them keeps until another one is entered, and the range of the field,
  * in percent of the lane height. 19 percent gives the lanes of an 8-lane pool a gap of about 2 percent of the pool height.
@@ -78,40 +63,21 @@ export const LANE_GAP_MAX = 100;
 export const LANE_CONTENT_WIDTH = 2000;
 export const LANE_CONTENT_HEIGHT = 200;
 
-/**
- * The maximum lengths the backend accepts for the name and the description of a layout.
- * The name is the file name of the layout, and 60 characters keep it within the file name limit in any script.
- */
-export const LAYOUT_NAME_MAX = 60;
-export const LAYOUT_DESCRIPTION_MAX = 1000;
-
 /** The lowest lane number of the pool while no heat is known. */
 export const DEFAULT_FIRST_LANE = 1;
 
-/**
- * The kinds of elements of a layout. A lane is a quad whose corners follow the perspective of the camera,
- * and a layout holds one lane at least and ten at most, as many as a timing device reports.
- */
-export const LAYOUT_KINDS: Record<LayoutElementKind, ElementKind> = {
-  lane: {
-    shape: 'quad',
-    transforms: ['resize', 'rotate', 'distort'],
-    groupable: false,
-    count: {
-      min: 1,
-      max: 10,
-      per: 'document',
-    },
-    icon: 'i-lucide-rectangle-horizontal',
+/** The numbers of the lanes, which count from 1 over the layout. */
+export const LANE_SEQUENCE: Sequence<{ lane: LayoutLaneRequest }> = {
+  get: (element) => element.lane.number,
+  set: (element, number) => {
+    element.lane.number = number;
   },
 };
 
-/** The numbers of the lanes, which count from 1 over the layout. */
-export const LANE_SEQUENCE: Sequence<{ lane?: LayoutLaneRequest }> = {
-  get: (element) => element.lane?.number ?? 0,
-  set: (element, number) => {
-    if (element.lane) element.lane.number = number;
-  },
+/** When a new lane appears: except while its competitor swims, folding open from its anchor. */
+export const DEFAULT_LANE_VISIBILITY: LayoutVisibilityRequest = {
+  show: 'notRunning',
+  animation: 'fold',
 };
 
 declare const pixelBrand: unique symbol;
@@ -122,16 +88,9 @@ export type PixelPoint = Point & { readonly [pixelBrand]: true };
 /** The corners of a lane in any coordinate space, for geometry that only reads them. */
 export type LaneCorners = Record<CornerKey, Point>;
 
-/** An element with its corners in pixels of a frame. */
-export type PixelElement = Omit<LayoutElementResponse, CornerKey> & Record<CornerKey, PixelPoint>;
-
-/**
- * A layout as the editor edits it, with the elements in pixels of the reference resolution.
- * Only toLayoutRequest turns it back into fractions.
- */
-export type EditorLayout = Omit<LayoutResponse, 'elements'> & {
-  elements: PixelElement[];
-};
+/** A lane with its corners in pixels of a frame. */
+export type PixelElement = Omit<LayoutLaneElementResponse, CornerKey> &
+  Record<CornerKey, PixelPoint>;
 
 /** Rounds a value to the given number of decimal places. */
 export function roundTo(value: number, digits: number): number {
@@ -155,8 +114,8 @@ export function pixelPoint(x: number, y: number): PixelPoint {
   return point as PixelPoint;
 }
 
-/** Converts a stored element into pixels of a frame of the given size. */
-export function toPixelElement(element: LayoutElementResponse, frame: FrameSize): PixelElement {
+/** Converts a stored lane into pixels of a frame of the given size. */
+export function toPixelElement(element: LayoutLaneElementResponse, frame: FrameSize): PixelElement {
   return {
     ...element,
     ...mapCorners((corner) =>
@@ -168,8 +127,11 @@ export function toPixelElement(element: LayoutElementResponse, frame: FrameSize)
   };
 }
 
-/** Converts an element in pixels of a frame into the fractions a layout stores. */
-export function toFractionElement(element: PixelElement, frame: FrameSize): LayoutElementResponse {
+/** Converts a lane in pixels of a frame into the fractions a layout stores. */
+export function toFractionElement(
+  element: PixelElement,
+  frame: FrameSize,
+): LayoutLaneElementResponse {
   return {
     ...element,
     ...mapCorners((corner) => ({
@@ -189,34 +151,6 @@ function mapCorners<P>(point: (corner: CornerKey) => P): Record<CornerKey, P> {
   };
 }
 
-/** Opens a stored layout in pixels of its reference resolution. */
-export function toEditorLayout(layout: LayoutResponse): EditorLayout {
-  return {
-    ...layout,
-    elements: layout.elements.map((element) => toPixelElement(element, layout.frame)),
-  };
-}
-
-/** Converts the layout of the editor back into the fractions the backend stores. */
-export function toLayoutRequest(layout: EditorLayout): LayoutSaveRequest {
-  return {
-    name: layout.name,
-    description: layout.description,
-    frame: {
-      ...layout.frame,
-    },
-    elements: layout.elements.map((element) => toFractionElement(element, layout.frame)),
-  };
-}
-
-/** Returns the reference resolution of a layout. */
-export function frameOf(layout: Pick<LayoutResponse, 'frame'>): FrameSize {
-  return {
-    width: layout.frame.width,
-    height: layout.frame.height,
-  };
-}
-
 /**
  * Moves every corner from a frame of one size to the same relative position in a frame of another size,
  * so the elements keep their place in the image when the reference resolution changes.
@@ -232,8 +166,13 @@ export function scaleElements(elements: PixelElement[], from: FrameSize, to: Fra
   }
 }
 
-/** Returns a new lane with the given number on the rectangle of bounds, with the default text. */
-export function newLaneElement(number: number, bounds: Bounds): PixelElement {
+/** Returns a new lane with the given number on the rectangle of bounds, with a copy of style and its record badge. */
+export function newLaneElement(
+  number: number,
+  bounds: Bounds,
+  style: LayoutStyleRequest,
+  recordBadge: string,
+): PixelElement {
   return {
     id: newElementId(),
     kind: 'lane',
@@ -243,10 +182,14 @@ export function newLaneElement(number: number, bounds: Bounds): PixelElement {
     [CornerKey.TopRight]: pixelPoint(bounds.maxX, bounds.minY),
     [CornerKey.BottomRight]: pixelPoint(bounds.maxX, bounds.maxY),
     [CornerKey.BottomLeft]: pixelPoint(bounds.minX, bounds.maxY),
+    visibility: {
+      ...DEFAULT_LANE_VISIBILITY,
+    },
     lane: {
       number,
-      textSize: DEFAULT_TEXT_SIZE,
       textAnchor: TextAnchor.Left,
+      style: structuredClone(style),
+      recordBadge,
     },
   };
 }
@@ -255,7 +198,12 @@ export function newLaneElement(number: number, bounds: Bounds): PixelElement {
  * Returns count rectangular lanes numbered from 1, stacked in the middle half of a frame with the default gap,
  * so a new layout starts with evenly spaced lanes.
  */
-export function stackedLanes(count: number, frame: FrameSize): PixelElement[] {
+export function stackedLanes(
+  count: number,
+  frame: FrameSize,
+  style: LayoutStyleRequest,
+  recordBadge: string,
+): PixelElement[] {
   const area = {
     minX: (frame.width * (1 - NEW_LANES_WIDTH)) / 2,
     maxX: (frame.width * (1 + NEW_LANES_WIDTH)) / 2,
@@ -266,39 +214,23 @@ export function stackedLanes(count: number, frame: FrameSize): PixelElement[] {
   const gapFactor = DEFAULT_LANE_GAP / 100;
   const laneHeight = (area.maxY - area.minY) / (count + (count - 1) * gapFactor);
   return rowCells(count, area, laneHeight * gapFactor).map((cell, index) =>
-    newLaneElement(index + 1, {
-      minX: Math.round(cell.minX),
-      minY: Math.round(cell.minY),
-      maxX: Math.round(cell.maxX),
-      maxY: Math.round(cell.maxY),
-    }),
+    newLaneElement(
+      index + 1,
+      {
+        minX: Math.round(cell.minX),
+        minY: Math.round(cell.minY),
+        maxX: Math.round(cell.maxX),
+        maxY: Math.round(cell.maxY),
+      },
+      style,
+      recordBadge,
+    ),
   );
 }
 
-/** Builds a layout with the given reference resolution and number of lanes, see stackedLanes. */
-export function createLayout(
-  name: string,
-  laneCount: number,
-  frame: FrameSize = {
-    width: DEFAULT_FRAME_WIDTH,
-    height: DEFAULT_FRAME_HEIGHT,
-  },
-): LayoutResponse {
-  return toLayoutRequest({
-    name,
-    description: null,
-    frame: {
-      ...frame,
-    },
-    elements: stackedLanes(laneCount, frame),
-  });
-}
-
 /** Returns the lanes of a layout, ordered by their number. */
-export function layoutLanes<T extends { lane?: LayoutLaneRequest }>(elements: T[]): T[] {
-  return elements
-    .filter((element) => element.lane !== undefined)
-    .sort((a, b) => LANE_SEQUENCE.get(a) - LANE_SEQUENCE.get(b));
+export function layoutLanes<T extends { lane: LayoutLaneRequest }>(elements: T[]): T[] {
+  return [...elements].sort((a, b) => LANE_SEQUENCE.get(a) - LANE_SEQUENCE.get(b));
 }
 
 /**
@@ -580,45 +512,6 @@ function pointString(point: Point): string {
   return `${point.x},${point.y}`;
 }
 
-/**
- * Reads a layout from the JSON of an exported layout file, checking only the shape the editor needs, or returns null.
- * The server checks every other rule when the layout is saved.
- */
-export function parseLayout(json: string): LayoutResponse | null {
-  let value: unknown;
-  try {
-    value = JSON.parse(json);
-  } catch {
-    return null;
-  }
-
-  if (!isRecord(value) || !isRecord(value.frame) || !Array.isArray(value.elements)) return null;
-  if (!isDimension(value.frame.width) || !isDimension(value.frame.height)) return null;
-
-  const elements = parseElements(value.elements);
-  if (!elements) return null;
-
-  return {
-    name: typeof value.name === 'string' ? value.name : '',
-    description: typeof value.description === 'string' ? value.description : null,
-    frame: {
-      width: value.frame.width,
-      height: value.frame.height,
-    },
-    elements,
-  };
-}
-
-/** Reports whether a value is a whole number of pixels the backend accepts as a size. */
-export function isDimension(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= DIMENSION_MIN &&
-    value <= DIMENSION_MAX
-  );
-}
-
 /** Reports whether a value is a whole percentage the field of the lane gap accepts. */
 export function isLaneGap(value: unknown): value is number {
   return (
@@ -629,11 +522,12 @@ export function isLaneGap(value: unknown): value is number {
   );
 }
 
-/** Reads the elements of a layout file. It returns null if there are none or one of them is no lane. */
-function parseElements(values: unknown[]): LayoutElementResponse[] | null {
-  if (values.length === 0) return null;
-
-  const elements: LayoutElementResponse[] = [];
+/**
+ * Reads the lanes of a layout file with their corners, or returns null if one of them is no lane
+ * or lacks a corner or its number. The other data of a lane stays as the file holds it.
+ */
+export function parseLanes(values: unknown[]): LayoutLaneElementResponse[] | null {
+  const lanes: LayoutLaneElementResponse[] = [];
   for (const value of values) {
     if (!isRecord(value) || value.kind !== 'lane' || !isRecord(value.lane)) return null;
 
@@ -641,27 +535,20 @@ function parseElements(values: unknown[]): LayoutElementResponse[] | null {
     const topRight = parsePoint(value[CornerKey.TopRight]);
     const bottomRight = parsePoint(value[CornerKey.BottomRight]);
     const bottomLeft = parsePoint(value[CornerKey.BottomLeft]);
-    const { number, textSize, textAnchor } = value.lane;
     if (!topLeft || !topRight || !bottomRight || !bottomLeft) return null;
-    if (typeof number !== 'number' || typeof textSize !== 'number') return null;
+    if (typeof value.lane.number !== 'number') return null;
 
-    elements.push({
+    lanes.push({
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the data of a lane stays as the file holds it, the server checks it on save
+      ...(value as LayoutLaneElementResponse),
       id: typeof value.id === 'string' && value.id ? value.id : newElementId(),
-      kind: 'lane',
-      name: typeof value.name === 'string' ? value.name : '',
-      locked: value.locked === true,
       [CornerKey.TopLeft]: topLeft,
       [CornerKey.TopRight]: topRight,
       [CornerKey.BottomRight]: bottomRight,
       [CornerKey.BottomLeft]: bottomLeft,
-      lane: {
-        number,
-        textSize,
-        textAnchor: textAnchor === TextAnchor.Right ? TextAnchor.Right : TextAnchor.Left,
-      },
     });
   }
-  return elements;
+  return lanes;
 }
 
 /** Reads a corner of an element of a layout file. It returns null for a missing or invalid one. */

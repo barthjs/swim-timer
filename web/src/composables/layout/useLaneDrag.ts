@@ -27,10 +27,10 @@ import {
   type SnapFeedback,
 } from '@/lib/editor/snap';
 import { measureGaps } from '@/lib/editor/spacing';
+import { frameOf } from '@/lib/layout/layout';
 import {
   CORNERS,
   clampCoordinate,
-  frameOf,
   laneAngle,
   laneBounds,
   laneBoundsExcluding,
@@ -122,9 +122,9 @@ export function useLaneDrag(options: LaneDragOptions, layoutForm: LayoutForm) {
   function targetsExcluding(dragged: ReadonlySet<string>): SnapTargets {
     const ids = new Set([...dragged, ...layoutForm.editor.visibility.hidden.value]);
     const frame = frameOf(layoutForm.layout);
-    const others = laneBoundsExcluding(layoutForm.layout.elements, ids);
+    const others = laneBoundsExcluding(layoutForm.layout.lanes, ids);
     return {
-      points: lanePointTargets(layoutForm.layout.elements, ids, frame),
+      points: lanePointTargets(layoutForm.layout.lanes, ids, frame),
       axes: mergeTargets(boundsTargets(others, frame), options.guides()),
       others,
     };
@@ -310,7 +310,7 @@ export function useLaneDrag(options: LaneDragOptions, layoutForm: LayoutForm) {
     state = {
       mode: 'lane',
       initialLanes: new Map(
-        structuredClone(toRaw(layoutForm.layout.elements)).map((element) => [element.id, element]),
+        structuredClone(toRaw(layoutForm.layout.lanes)).map((element) => [element.id, element]),
       ),
       start: options.toFrame(event.clientX, event.clientY),
       // The moved lanes cannot snap onto themselves
@@ -363,7 +363,7 @@ export function useLaneDrag(options: LaneDragOptions, layoutForm: LayoutForm) {
 
   /** Returns the lane with the given ID. */
   function laneById(id: string): PixelElement | undefined {
-    return layoutForm.layout.elements.find((element) => element.id === id);
+    return layoutForm.layout.lanes.find((element) => element.id === id);
   }
 
   return {

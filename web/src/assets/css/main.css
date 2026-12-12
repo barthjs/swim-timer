@@ -2,7 +2,6 @@
 @import '@nuxt/ui';
 
 @import './fonts.css';
-@import './overlay-fonts.css';
 @import './theme.css';
 @import './table.css';
 
@@ -45,6 +44,14 @@ only emits theme variables that a utility class uses, while Nuxt UI references t
   */
   --grid-template-columns-import-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
   --grid-template-columns-import-values: minmax(0, 1fr) auto minmax(0, 1.6fr);
+}
+
+/*
+The ring around the resize handles of a box matches the page background,
+so a handle stands out on the image and on the canvas around it.
+*/
+@theme inline {
+  --color-canvas-handle-ring: var(--ui-bg);
 }
 
 /* The canvas of the layout editor leaves room for the fields around it. */

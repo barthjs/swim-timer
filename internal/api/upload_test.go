@@ -2,16 +2,24 @@ package api
 
 import (
 	"bytes"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/jpeg"
+	"math"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/brianvoe/gofakeit/v7"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/barthjs/swim-timer/internal/apitest"
+	"github.com/barthjs/swim-timer/internal/media"
 )
 
 // testUploadMaxSizeMB is the file size limit the upload tests pass to readUpload.
@@ -19,6 +27,55 @@ const testUploadMaxSizeMB = 1
 
 // testUploadAllowedTypes are the media types the upload tests pass to readUpload, which the text of their files has.
 var testUploadAllowedTypes = []string{"text/plain"}
+
+// testImageUploadMaxSizeMB and testImageUploadAllowedTypes are the bounds the image upload tests pass to readImageUpload.
+const testImageUploadMaxSizeMB = 1
+
+var testImageUploadAllowedTypes = []string{"image/jpeg"}
+
+func TestAPI_ReadImageUpload(t *testing.T) {
+	t.Parallel()
+
+	t.Run("rejects a resolution above the budget", func(t *testing.T) {
+		t.Parallel()
+		f := apitest.Faker(t)
+		rules := newTestImageRules(f)
+		content := newTestJPEG(t, rules.MinEdge, rules.MinEdge)
+		// The frame header holds the height and the width after its length and the sample precision
+		frame := bytes.Index(content, []byte{0xFF, 0xC0})
+		require.NotEqual(t, -1, frame)
+		binary.BigEndian.PutUint16(content[frame+5:], math.MaxUint16)
+		binary.BigEndian.PutUint16(content[frame+7:], math.MaxUint16)
+		recorder := httptest.NewRecorder()
+		request := buildMultipartBody(t, "file", f.Word()+".jpg", content)
+
+		_, _, ok := newBareAPI().readImageUpload(recorder, request, testImageUploadMaxSizeMB, testImageUploadAllowedTypes, rules)
+
+		require.False(t, ok)
+		assert.Equal(t, FieldError{
+			Tag:   "resolution_too_high",
+			Param: fmt.Sprintf("%dx%d", rules.MaxEdge, rules.MaxEdge),
+		}, fileFieldError(t, recorder))
+	})
+
+	t.Run("rejects an undecodable image", func(t *testing.T) {
+		t.Parallel()
+		f := apitest.Faker(t)
+		rules := newTestImageRules(f)
+		// The JPEG signature passes the type check, the rest cannot be decoded
+		content := append([]byte{0xFF, 0xD8, 0xFF}, f.LoremIpsumSentence(8)...)
+		recorder := httptest.NewRecorder()
+		request := buildMultipartBody(t, "file", f.Word()+".jpg", content)
+
+		_, _, ok := newBareAPI().readImageUpload(recorder, request, testImageUploadMaxSizeMB, testImageUploadAllowedTypes, rules)
+
+		require.False(t, ok)
+		assert.Equal(t, FieldError{
+			Tag:   "invalid_format",
+			Param: imageFormatList(rules.Formats),
+		}, fileFieldError(t, recorder))
+	})
+}
 
 func TestAPI_ReadUpload(t *testing.T) {
 	t.Parallel()
@@ -136,6 +193,38 @@ func TestUploadBodyLimit(t *testing.T) {
 
 		assert.LessOrEqual(t, request.ContentLength, uploadBodyLimit(testUploadMaxSizeMB))
 	})
+}
+
+// newTestImageRules returns rules for JPEG images with random bounds that small test images can meet.
+func newTestImageRules(f *gofakeit.Faker) imageRules {
+	minEdge := f.IntRange(8, 32)
+	return imageRules{
+		Formats: []media.ImageFormat{
+			media.ImageFormatJPEG,
+		},
+		MaxEdge: f.IntRange(minEdge*2, minEdge*4),
+		MinEdge: minEdge,
+	}
+}
+
+// newTestJPEG encodes a gray JPEG of width and height.
+func newTestJPEG(t *testing.T, width, height int) []byte {
+	t.Helper()
+
+	buf := &bytes.Buffer{}
+	require.NoError(t, jpeg.Encode(buf, image.NewGray(image.Rect(0, 0, width, height)), nil))
+	return buf.Bytes()
+}
+
+// fileFieldError extracts the first validation error of the file field from a recorded 422 response.
+func fileFieldError(t *testing.T, recorder *httptest.ResponseRecorder) FieldError {
+	t.Helper()
+
+	var response ValidationErrorResponse
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response), "body: %s", recorder.Body.String())
+	require.NotEmpty(t, response.Errors["file"], "no errors for the file field: %s", recorder.Body.String())
+
+	return response.Errors["file"][0]
 }
 
 // readTestUpload reads the upload of request with the limits of these tests.

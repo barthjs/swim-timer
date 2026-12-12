@@ -2,7 +2,7 @@ import { nextTick, reactive } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CornerKey } from '@/api/types/layout';
-import { createLayout, toEditorLayout, type EditorLayout } from '@/lib/layout/lanes';
+import { createLayout, toEditorLayout, type EditorLayout } from '@/lib/layout/layout';
 import type { KeyValueStore } from '@/lib/browser/keyValueStore';
 
 import { useLayoutEditor } from '@/composables/layout/useLayoutEditor';
@@ -30,7 +30,20 @@ describe('useLayoutEditor', () => {
 
   /** Creates the editor over a layout with three lanes in the default reference resolution. */
   function setup() {
-    const layout = reactive<EditorLayout>(toEditorLayout(createLayout('test', 3)));
+    const layout = reactive<EditorLayout>(
+      toEditorLayout(
+        createLayout('test', {
+          laneCount: 3,
+          frame: {
+            width: 1920,
+            height: 1080,
+          },
+          locale: 'en',
+          font: '',
+          recordBadge: '',
+        }),
+      ),
+    );
     const editor = useLayoutEditor(
       layout,
       () => ['1', '2', '3'],
@@ -74,7 +87,7 @@ describe('useLayoutEditor', () => {
       const { layout, editor } = setup();
       editor.dragging.value = true;
 
-      layout.elements[0]![CornerKey.TopLeft].x = 10;
+      layout.lanes[0]![CornerKey.TopLeft].x = 10;
       await nextTick();
       vi.advanceTimersByTime(1000);
 

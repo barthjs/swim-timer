@@ -5,12 +5,16 @@ import { withSetup } from '@/test/withSetup';
 import type { FormErrorTarget } from '@/composables/form/useFormValidation';
 import type { LayoutForm } from '@/composables/layout/useLayoutForm';
 import { provideLayoutForm } from '@/composables/layout/useLayoutForm';
+import { newLaneElement } from '@/lib/layout/lanes';
 import {
+  DEFAULT_BACKGROUND,
   DEFAULT_FRAME_HEIGHT,
   DEFAULT_FRAME_WIDTH,
-  newLaneElement,
+  DEFAULT_PALETTE,
+  defaultFormat,
+  defaultStyle,
   type EditorLayout,
-} from '@/lib/layout/lanes';
+} from '@/lib/layout/layout';
 
 export { layoutFormMocks, resetLayoutFormMocks } from '@/test/layoutFormMocks';
 
@@ -18,8 +22,8 @@ export { layoutFormMocks, resetLayoutFormMocks } from '@/test/layoutFormMocks';
 export const TEST_LAYOUT_NAME = faker.lorem.words(3);
 
 /**
- * Returns a layout of the given number of lanes in the 1920 x 1080 reference resolution, see mountLayoutForm.
- * Lane n has the ID and the number n and spans x 480 to 1440 and y 100 + 60n to 150 + 60n.
+ * Returns a layout of the given number of lanes and no other element in the 1920 x 1080 reference resolution,
+ * see mountLayoutForm. Lane n has the ID and the number n and spans x 480 to 1440 and y 100 + 60n to 150 + 60n.
  */
 export function testLayout(laneCount: number): EditorLayout {
   return {
@@ -29,18 +33,31 @@ export function testLayout(laneCount: number): EditorLayout {
       width: DEFAULT_FRAME_WIDTH,
       height: DEFAULT_FRAME_HEIGHT,
     },
-    elements: Array.from({ length: laneCount }, (_, index) => {
+    background: {
+      ...DEFAULT_BACKGROUND,
+    },
+    palette: {
+      ...DEFAULT_PALETTE,
+    },
+    format: defaultFormat('en'),
+    lanes: Array.from({ length: laneCount }, (_, index) => {
       const number = index + 1;
       return {
-        ...newLaneElement(number, {
-          minX: 480,
-          minY: 100 + 60 * number,
-          maxX: 1440,
-          maxY: 150 + 60 * number,
-        }),
+        ...newLaneElement(
+          number,
+          {
+            minX: 480,
+            minY: 100 + 60 * number,
+            maxX: 1440,
+            maxY: 150 + 60 * number,
+          },
+          defaultStyle(''),
+          faker.lorem.word(),
+        ),
         id: String(number),
       };
     }),
+    elements: [],
   };
 }
 

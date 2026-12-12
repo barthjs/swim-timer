@@ -2,17 +2,24 @@ import { createApp, defineComponent, h, toRaw } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { faker } from '@faker-js/faker';
 
-import { CornerKey, type LayoutResponse } from '@/api/types/layout';
-import { withSetup } from '@/test/withSetup';
 import {
-  DEFAULT_LANE_GAP,
+  CornerKey,
+  TextAnchor,
+  type LayoutDetailResponse,
+  type LayoutElementRequest,
+  type LayoutResponse,
+} from '@/api/types/layout';
+import { withSetup } from '@/test/withSetup';
+import { DEFAULT_LANE_GAP, laneAngle, laneBounds, pixelPoint } from '@/lib/layout/lanes';
+import {
+  DEFAULT_FRAME_HEIGHT,
+  DEFAULT_FRAME_WIDTH,
+  LAYOUT_LIMITS,
   createLayout,
-  laneAngle,
-  laneBounds,
-  pixelPoint,
   toEditorLayout,
   toLayoutRequest,
-} from '@/lib/layout/lanes';
+} from '@/lib/layout/layout';
+import { newGroupElement, newSplitsElement, newTextElement } from '@/lib/layout/layoutElements';
 import {
   layoutFormMocks,
   mountLayoutForm,
@@ -26,11 +33,15 @@ import {
   type LayoutForm,
 } from '@/composables/layout/useLayoutForm';
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    t: (key: string) => key,
-  }),
-}));
+vi.mock('vue-i18n', async () => {
+  const { ref } = await import('vue');
+  return {
+    useI18n: () => ({
+      t: (key: string) => key,
+      locale: ref('en'),
+    }),
+  };
+});
 vi.mock('@nuxt/ui/composables', async () => {
   const mocks = (await import('@/test/layoutFormMocks')).layoutFormMocks;
   return {
@@ -48,6 +59,12 @@ vi.mock('@/composables/ui/useConfirm', async () => {
 vi.mock('@/api/repositories/layout', async () => ({
   layoutRepository: (await import('@/test/layoutFormMocks')).layoutFormMocks.layouts,
 }));
+vi.mock('@/api/repositories/font', async () => ({
+  fontRepository: (await import('@/test/layoutFormMocks')).layoutFormMocks.fonts,
+}));
+vi.mock('@/api/repositories/asset', async () => ({
+  assetRepository: (await import('@/test/layoutFormMocks')).layoutFormMocks.assets,
+}));
 vi.mock('@/lib/browser/download', async () => ({
   downloadJSON: (await import('@/test/layoutFormMocks')).layoutFormMocks.download,
 }));
@@ -55,9 +72,40 @@ vi.mock('@/lib/layout/backgroundImages', async () => ({
   backgroundImageStore: (await import('@/test/layoutFormMocks')).layoutFormMocks.images,
 }));
 
+/** Returns a new layout of the given name with lanes, two by default, as stored. */
+function storedLayout(name: string, laneCount = 2): LayoutDetailResponse {
+  return createLayout(name, {
+    laneCount,
+    frame: {
+      width: DEFAULT_FRAME_WIDTH,
+      height: DEFAULT_FRAME_HEIGHT,
+    },
+    locale: 'en',
+    font: '',
+    recordBadge: faker.lorem.word(),
+  });
+}
+
 /** Returns a new layout with two lanes as the editor holds it. */
 function toEditorLayoutFor(name: string) {
-  return toEditorLayout(createLayout(name, 2));
+  return toEditorLayout(storedLayout(name));
+}
+
+/** Returns the stored layouts of the given names as the list of layouts holds them. */
+function summaries(...names: string[]): LayoutResponse[] {
+  return names.map((name) => ({
+    name,
+    description: null,
+    frame: {
+      width: DEFAULT_FRAME_WIDTH,
+      height: DEFAULT_FRAME_HEIGHT,
+    },
+  }));
+}
+
+/** Returns a group of the given elements. */
+function groupOf(...children: LayoutElementRequest[]): LayoutElementRequest {
+  return newGroupElement(children);
 }
 
 /** Lets pending promise callbacks run. */
@@ -68,7 +116,7 @@ async function flush(): Promise<void> {
 /** Lets the mocked repository return every saved layout as stored. */
 function echoSave(): void {
   layoutFormMocks.layouts.save.mockImplementation(
-    async (_name: string, layout: LayoutResponse): Promise<LayoutResponse> =>
+    async (_name: string, layout: LayoutDetailResponse): Promise<LayoutDetailResponse> =>
       JSON.parse(JSON.stringify(layout)),
   );
 }
@@ -82,6 +130,17 @@ describe('provideLayoutForm', () => {
   });
   afterEach(() => unmount());
 
+  /** Creates the editor with a layout of the given lane count and elements, as saved. */
+  function mountWith(laneCount: number, elements: LayoutElementRequest[]) {
+    const layoutForm = mount(laneCount);
+    Object.assign(layoutForm.layout, testLayout(laneCount));
+    layoutForm.layout.elements.push(...elements);
+    layoutForm.loaded.value = true;
+    layoutForm.dirtyForm.capture();
+    layoutForm.editor.history.reset();
+    return layoutForm;
+  }
+
   /** Creates the editor with a layout of the given lane count, or without a layout. */
   function mount(laneCount = 0) {
     const mounted = mountLayoutForm((layoutForm) => layoutForm, laneCount);
@@ -89,22 +148,30 @@ describe('provideLayoutForm', () => {
     return mounted.layoutForm;
   }
 
-  describe('loadLayoutNames', () => {
-    it('stores the layout names', async () => {
+  describe('loadLayouts', () => {
+    it('stores the layouts and their names', async () => {
       const layoutForm = mount();
-      const names = [faker.lorem.word(), faker.lorem.word()];
-      layoutFormMocks.layouts.list.mockResolvedValueOnce(names);
+      const layouts = [faker.lorem.word(), faker.lorem.word()].map((name) => ({
+        name,
+        description: null,
+        frame: {
+          width: DEFAULT_FRAME_WIDTH,
+          height: DEFAULT_FRAME_HEIGHT,
+        },
+      }));
+      layoutFormMocks.layouts.list.mockResolvedValueOnce(layouts);
 
-      await layoutForm.loadLayoutNames();
+      await layoutForm.loadLayouts();
 
-      expect(layoutForm.layoutNames.value).toEqual(names);
+      expect(layoutForm.layouts.value).toEqual(layouts);
+      expect(layoutForm.layoutNames.value).toEqual(layouts.map((layout) => layout.name));
     });
 
     it('reports a failure', async () => {
       const layoutForm = mount();
       layoutFormMocks.layouts.list.mockRejectedValueOnce(new Error(faker.lorem.sentence()));
 
-      await layoutForm.loadLayoutNames();
+      await layoutForm.loadLayouts();
 
       expect(layoutFormMocks.toast.add).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -117,13 +184,13 @@ describe('provideLayoutForm', () => {
   describe('selectLayout', () => {
     it('opens a stored layout as the saved state in pixels of its reference resolution', async () => {
       const layoutForm = mount();
-      const stored: LayoutResponse = toLayoutRequest(testLayout(2));
+      const stored: LayoutDetailResponse = toLayoutRequest(testLayout(2));
       layoutFormMocks.layouts.get.mockResolvedValue(stored);
       const name = faker.lorem.word();
 
       await layoutForm.selectLayout(name);
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft]).toEqual({
         x: 480,
         y: 160,
       });
@@ -138,7 +205,7 @@ describe('provideLayoutForm', () => {
       const layoutForm = mount();
       const name = faker.lorem.word();
       const description = faker.lorem.sentence();
-      layoutFormMocks.layouts.get.mockResolvedValue(createLayout(name, 2));
+      layoutFormMocks.layouts.get.mockResolvedValue(storedLayout(name));
       localStorage.setItem(
         `editor.draft.${name}`,
         JSON.stringify({
@@ -157,7 +224,7 @@ describe('provideLayoutForm', () => {
       const layoutForm = mount(2);
       layoutForm.editor.visibility.toggle('1');
       const name = faker.lorem.word();
-      layoutFormMocks.layouts.get.mockResolvedValue(createLayout(name, 2));
+      layoutFormMocks.layouts.get.mockResolvedValue(storedLayout(name));
 
       await layoutForm.selectLayout(name);
 
@@ -168,7 +235,7 @@ describe('provideLayoutForm', () => {
       const layoutForm = mount();
       const image = new Blob([faker.string.alphanumeric(8)]);
       const name = faker.lorem.word();
-      layoutFormMocks.layouts.get.mockResolvedValue(createLayout(name, 2));
+      layoutFormMocks.layouts.get.mockResolvedValue(storedLayout(name));
       layoutFormMocks.images.get.mockResolvedValue(image);
 
       await layoutForm.selectLayout(name);
@@ -180,7 +247,7 @@ describe('provideLayoutForm', () => {
     it('keeps an opened layout when it is selected again', async () => {
       const layoutForm = mount();
       const name = faker.lorem.word();
-      layoutFormMocks.layouts.get.mockResolvedValue(createLayout(name, 2));
+      layoutFormMocks.layouts.get.mockResolvedValue(storedLayout(name));
       await layoutForm.selectLayout(name);
 
       await layoutForm.selectLayout(name);
@@ -190,32 +257,32 @@ describe('provideLayoutForm', () => {
 
     it('opens only the latest selected layout when an earlier answer arrives late', async () => {
       const layoutForm = mount();
-      let resolveFirst: (layout: LayoutResponse) => void = () => {};
+      let resolveFirst: (layout: LayoutDetailResponse) => void = () => {};
       layoutFormMocks.layouts.get.mockImplementationOnce(
         async () =>
-          new Promise<LayoutResponse>((resolve) => {
+          new Promise<LayoutDetailResponse>((resolve) => {
             resolveFirst = resolve;
           }),
       );
       const [firstName = '', secondName = ''] = faker.helpers.uniqueArray(faker.lorem.word, 2);
-      layoutFormMocks.layouts.get.mockResolvedValueOnce(createLayout(secondName, 3));
+      layoutFormMocks.layouts.get.mockResolvedValueOnce(storedLayout(secondName, 3));
       const first = layoutForm.selectLayout(firstName);
       await flush();
 
       await layoutForm.selectLayout(secondName);
-      resolveFirst(createLayout(firstName, 2));
+      resolveFirst(storedLayout(firstName));
       await first;
 
       expect(layoutForm.savedName.value).toBe(secondName);
-      expect(layoutForm.layout.elements).toHaveLength(3);
+      expect(layoutForm.layout.lanes).toHaveLength(3);
     });
 
     it('keeps a new draft when a selected layout arrives late', async () => {
       const layoutForm = mount();
-      let resolveStored: (layout: LayoutResponse) => void = () => {};
+      let resolveStored: (layout: LayoutDetailResponse) => void = () => {};
       layoutFormMocks.layouts.get.mockImplementationOnce(
         async () =>
-          new Promise<LayoutResponse>((resolve) => {
+          new Promise<LayoutDetailResponse>((resolve) => {
             resolveStored = resolve;
           }),
       );
@@ -224,7 +291,7 @@ describe('provideLayoutForm', () => {
       await flush();
 
       await layoutForm.addLayout(draftName, 1);
-      resolveStored(createLayout(storedName, 2));
+      resolveStored(storedLayout(storedName));
       await selection;
 
       expect(layoutForm.isDraft.value).toBe(true);
@@ -247,7 +314,7 @@ describe('provideLayoutForm', () => {
 
     it('asks before unsaved changes are dropped', async () => {
       const layoutForm = mount(2);
-      layoutForm.layout.elements[0]![CornerKey.TopLeft].x += 5;
+      layoutForm.layout.lanes[0]![CornerKey.TopLeft].x += 5;
       layoutFormMocks.confirm.mockResolvedValueOnce(false);
 
       await layoutForm.selectLayout(faker.lorem.word());
@@ -276,7 +343,7 @@ describe('provideLayoutForm', () => {
 
       expect(added).toBe(true);
       expect(layoutForm.isDraft.value).toBe(true);
-      expect(layoutForm.layout.elements).toHaveLength(4);
+      expect(layoutForm.layout.lanes).toHaveLength(4);
     });
 
     it('counts every opened layout, also a draft after a draft', async () => {
@@ -292,7 +359,7 @@ describe('provideLayoutForm', () => {
     it('rejects an existing name', async () => {
       const layoutForm = mount();
       const name = faker.lorem.word();
-      layoutForm.layoutNames.value = [name];
+      layoutForm.layouts.value = summaries(name);
 
       const added = await layoutForm.addLayout(name, 4);
 
@@ -309,7 +376,7 @@ describe('provideLayoutForm', () => {
     it('imports a layout file as a draft', async () => {
       const layoutForm = mount();
       const content = JSON.stringify({
-        ...createLayout('', 2),
+        ...storedLayout(''),
         name: '',
       });
 
@@ -324,11 +391,11 @@ describe('provideLayoutForm', () => {
     it('asks before an import replaces an existing layout', async () => {
       const layoutForm = mount();
       const name = faker.lorem.word();
-      layoutForm.layoutNames.value = [name];
+      layoutForm.layouts.value = summaries(name);
       layoutFormMocks.confirm.mockResolvedValueOnce(false);
 
       await layoutForm.importLayout(
-        new File([JSON.stringify(createLayout(name, 1))], `${faker.lorem.word()}.json`),
+        new File([JSON.stringify(storedLayout(name, 1))], `${faker.lorem.word()}.json`),
       );
 
       expect(layoutForm.loaded.value).toBe(false);
@@ -433,7 +500,7 @@ describe('provideLayoutForm', () => {
     it('rejects a new name another layout already has', async () => {
       const layoutForm = mount(1);
       const otherName = faker.lorem.word();
-      layoutForm.layoutNames.value = [TEST_LAYOUT_NAME, otherName];
+      layoutForm.layouts.value = summaries(TEST_LAYOUT_NAME, otherName);
       layoutForm.layout.name = otherName;
 
       await layoutForm.saveLayout();
@@ -507,10 +574,65 @@ describe('provideLayoutForm', () => {
     });
   });
 
+  describe('placeholders', () => {
+    it('offers every placeholder with its value for the sample heat', () => {
+      const layoutForm = mount(1);
+
+      const time = layoutForm.placeholders.value.find(
+        (placeholder) => placeholder.token === '{{time}}',
+      );
+      const event = layoutForm.placeholders.value.find(
+        (placeholder) => placeholder.token === '{{event}}',
+      );
+
+      expect(time?.label).toBe('editor.placeholders.time');
+      expect(time?.sample).toMatch(/^\d:\d{2}\.\d{2}$/);
+      expect(event?.sample).toBe('12');
+    });
+  });
+
+  describe('sampleText', () => {
+    it('fills the name of a text that shows with a record from the lane of the record', () => {
+      const layoutForm = mount(1);
+      const heatText = newTextElement('{{name}}');
+      const recordText = newTextElement('{{name}}');
+      recordText.visibility.show = 'record';
+
+      const heatName = layoutForm.sampleText(heatText, '{{name}}');
+      const recordName = layoutForm.sampleText(recordText, '{{name}}');
+
+      expect(heatName).not.toBe('');
+      expect(recordName).not.toBe('');
+      expect(recordName).not.toBe(heatName);
+    });
+  });
+
+  describe('isLocked', () => {
+    it('keeps an element in place whose group is locked', () => {
+      const layoutForm = mountWith(1, [groupOf(newTextElement(''), newTextElement(''))]);
+      const group = layoutForm.layout.elements[0]!;
+      group.locked = true;
+
+      expect(layoutForm.isLocked(group.group!.children[0]!.id)).toBe(true);
+      expect(layoutForm.isLocked('1')).toBe(false);
+    });
+  });
+
+  describe('isHidden', () => {
+    it('hides an element whose group is hidden', () => {
+      const layoutForm = mountWith(0, [groupOf(newTextElement(''), newTextElement(''))]);
+      const group = layoutForm.layout.elements[0]!;
+
+      layoutForm.editor.visibility.toggle(group.id);
+
+      expect(layoutForm.isHidden(group.group!.children[1]!.id)).toBe(true);
+    });
+  });
+
   describe('align', () => {
     it('aligns the lanes in one history entry', () => {
       const layoutForm = mount(3);
-      layoutForm.layout.elements[2]![CornerKey.BottomRight] = pixelPoint(1440, 400);
+      layoutForm.layout.lanes[2]![CornerKey.BottomRight] = pixelPoint(1440, 400);
 
       layoutForm.align();
 
@@ -519,7 +641,7 @@ describe('provideLayoutForm', () => {
 
     it('reports an invalid outline', () => {
       const layoutForm = mount(3);
-      layoutForm.layout.elements[2]![CornerKey.BottomRight] = pixelPoint(500, 160);
+      layoutForm.layout.lanes[2]![CornerKey.BottomRight] = pixelPoint(500, 160);
 
       layoutForm.align();
 
@@ -547,31 +669,31 @@ describe('provideLayoutForm', () => {
       layoutForm.setLaneGap(0);
 
       expect(layoutForm.laneGap.value).toBe(0);
-      expect(layoutForm.layout.elements[1]![CornerKey.TopLeft].y).toBe(
-        layoutForm.layout.elements[0]![CornerKey.BottomLeft].y,
+      expect(layoutForm.layout.lanes[1]![CornerKey.TopLeft].y).toBe(
+        layoutForm.layout.lanes[0]![CornerKey.BottomLeft].y,
       );
       expect(layoutForm.editor.history.canUndo.value).toBe(true);
     });
 
     it('records the distributed lanes in the history', () => {
       const layoutForm = mount(3);
-      const before = structuredClone(toRaw(layoutForm.layout.elements[1]!));
+      const before = structuredClone(toRaw(layoutForm.layout.lanes[1]!));
       layoutForm.setLaneGap(0);
 
       layoutForm.editor.history.undo();
 
-      expect(layoutForm.layout.elements[1]).toEqual(before);
+      expect(layoutForm.layout.lanes[1]).toEqual(before);
     });
 
     it('keeps the lanes when the lane gap changes without a valid outline', () => {
       const layoutForm = mount(3);
-      layoutForm.layout.elements[2]![CornerKey.BottomRight] = pixelPoint(500, 160);
-      const before = structuredClone(toRaw(layoutForm.layout.elements[1]!));
+      layoutForm.layout.lanes[2]![CornerKey.BottomRight] = pixelPoint(500, 160);
+      const before = structuredClone(toRaw(layoutForm.layout.lanes[1]!));
 
       layoutForm.setLaneGap(50);
 
       expect(layoutForm.laneGap.value).toBe(50);
-      expect(layoutForm.layout.elements[1]).toEqual(before);
+      expect(layoutForm.layout.lanes[1]).toEqual(before);
       expect(layoutFormMocks.toast.add).not.toHaveBeenCalled();
     });
 
@@ -608,8 +730,8 @@ describe('provideLayoutForm', () => {
         },
       });
 
-      const added = layoutForm.layout.elements[2]!;
-      expect(added.lane?.number).toBe(3);
+      const added = layoutForm.layout.lanes[2]!;
+      expect(added.lane.number).toBe(3);
       expect(added[CornerKey.TopLeft]).toEqual({
         x: 100,
         y: 600,
@@ -629,7 +751,7 @@ describe('provideLayoutForm', () => {
         },
       });
 
-      expect(laneBounds(layoutForm.layout.elements[1]!)).toEqual({
+      expect(laneBounds(layoutForm.layout.lanes[1]!)).toEqual({
         minX: 480,
         minY: 513,
         maxX: 1440,
@@ -642,8 +764,89 @@ describe('provideLayoutForm', () => {
 
       layoutForm.addLane();
 
-      expect(layoutForm.layout.elements).toHaveLength(10);
+      expect(layoutForm.layout.lanes).toHaveLength(10);
       expect(layoutForm.canAddLane.value).toBe(false);
+    });
+  });
+
+  describe('addKind', () => {
+    it('adds a text where the tool drew it, selects it, and records it', () => {
+      const layoutForm = mount(1);
+
+      layoutForm.addKind('text', {
+        bounds: {
+          minX: 192,
+          minY: 108,
+          maxX: 960,
+          maxY: 216,
+        },
+        start: {
+          x: 192,
+          y: 108,
+        },
+      });
+
+      const added = layoutForm.layout.elements[0]!;
+      expect(added.kind).toBe('text');
+      expect([added.x, added.y, added.w, added.h]).toEqual([0.1, 0.1, 0.4, 0.1]);
+      expect([...layoutForm.editor.selection.selected.value]).toEqual([added.id]);
+      expect(layoutForm.editor.history.canUndo.value).toBe(true);
+    });
+
+    it('adds a list in its default size around a clicked point', () => {
+      const layoutForm = mount(1);
+
+      layoutForm.addKind('startList', {
+        bounds: null,
+        start: {
+          x: 960,
+          y: 540,
+        },
+      });
+
+      const added = layoutForm.layout.elements[0]!;
+      expect(added.startList?.recordBadge).toBe('editor.sample.recordBadge');
+      expect(added.x + added.w / 2).toBeCloseTo(0.5, 2);
+    });
+
+    it('adds a lane like addLane', () => {
+      const layoutForm = mount(1);
+
+      layoutForm.addKind('lane');
+
+      expect(layoutForm.layout.lanes).toHaveLength(2);
+    });
+
+    it('adds no element beyond the most a layout holds', () => {
+      const layoutForm = mountWith(
+        0,
+        Array.from(
+          {
+            length: LAYOUT_LIMITS.elements,
+          },
+          () => newTextElement(''),
+        ),
+      );
+
+      layoutForm.addKind('splits');
+
+      expect(layoutForm.layout.elements).toHaveLength(LAYOUT_LIMITS.elements);
+      expect(layoutFormMocks.toast.add).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('addImage', () => {
+    it('adds an image in the shape of the asset', () => {
+      const layoutForm = mountWith(0, []);
+
+      layoutForm.addImage({
+        name: `${faker.lorem.word()}.png`,
+        width: 400,
+        height: 200,
+      });
+
+      const added = layoutForm.layout.elements[0]!;
+      expect((added.w * 1920) / (added.h * 1080)).toBeCloseTo(2, 2);
     });
   });
 
@@ -654,18 +857,34 @@ describe('provideLayoutForm', () => {
 
       layoutForm.removeSelected();
 
-      expect(layoutForm.layout.elements.map((lane) => lane.lane?.number)).toEqual([1, 2]);
+      expect(layoutForm.layout.lanes.map((lane) => lane.lane.number)).toEqual([1, 2]);
       expect(layoutForm.editor.selection.selected.value.size).toBe(0);
     });
 
-    it('keeps the last lane', () => {
+    it('removes the last lane as well, since a layout needs none', () => {
       const layoutForm = mount(1);
       layoutForm.editor.selection.selectOnly('1');
 
       layoutForm.removeSelected();
 
-      expect(layoutForm.layout.elements).toHaveLength(1);
-      expect(layoutFormMocks.toast.add).toHaveBeenCalledOnce();
+      expect(layoutForm.layout.lanes).toEqual([]);
+    });
+
+    it('removes the selected elements and every group they leave empty', () => {
+      const layoutForm = mountWith(1, [
+        groupOf(newTextElement(''), newTextElement('')),
+        newTextElement(''),
+      ]);
+      const [group, text] = layoutForm.layout.elements;
+      layoutForm.editor.selection.set([
+        ...group!.group!.children.map((child) => child.id),
+        text!.id,
+      ]);
+
+      layoutForm.removeSelected();
+
+      expect(layoutForm.layout.elements).toEqual([]);
+      expect(layoutForm.layout.lanes).toHaveLength(1);
     });
   });
 
@@ -675,7 +894,7 @@ describe('provideLayoutForm', () => {
 
       layoutForm.changeLaneNumber('1', 3);
 
-      expect(layoutForm.layout.elements.map((lane) => lane.lane?.number)).toEqual([3, 2, 1]);
+      expect(layoutForm.layout.lanes.map((lane) => lane.lane.number)).toEqual([3, 2, 1]);
     });
   });
 
@@ -685,7 +904,7 @@ describe('provideLayoutForm', () => {
 
       layoutForm.reverseNumbers();
 
-      expect(layoutForm.layout.elements.map((lane) => lane.lane?.number)).toEqual([3, 2, 1]);
+      expect(layoutForm.layout.lanes.map((lane) => lane.lane.number)).toEqual([3, 2, 1]);
     });
   });
 
@@ -696,11 +915,21 @@ describe('provideLayoutForm', () => {
       const name = faker.lorem.word();
 
       layoutForm.rename('1', ` ${name} `);
-      const named = layoutForm.layout.elements[0]!.name;
+      const named = layoutForm.layout.lanes[0]!.name;
       layoutForm.rename('1', ' ');
 
       expect(named).toBe(name);
-      expect(layoutForm.layout.elements[0]!.name).toBe('');
+      expect(layoutForm.layout.lanes[0]!.name).toBe('');
+    });
+
+    it('names an element in a group', () => {
+      const layoutForm = mountWith(0, [groupOf(newTextElement(''), newTextElement(''))]);
+      const child = layoutForm.layout.elements[0]!.group!.children[0]!;
+      const name = faker.lorem.word();
+
+      layoutForm.rename(child.id, name);
+
+      expect(child.name).toBe(name);
     });
   });
 
@@ -712,37 +941,102 @@ describe('provideLayoutForm', () => {
 
       expect([...layoutForm.editor.selection.selected.value]).toEqual(['1', '2', '3']);
     });
+
+    it('selects every element of the kind of the selected one', () => {
+      const layoutForm = mountWith(1, [
+        newTextElement(''),
+        newSplitsElement(''),
+        newTextElement(''),
+      ]);
+      const [first, , third] = layoutForm.layout.elements;
+      layoutForm.editor.selection.selectOnly(first!.id);
+
+      layoutForm.selectAllOfKind();
+
+      expect([...layoutForm.editor.selection.selected.value]).toEqual([first!.id, third!.id]);
+    });
   });
 
   describe('selectedLaneData', () => {
-    it('edits the text of the selected lanes together', () => {
+    it('edits the data of the selected lanes together', () => {
       const layoutForm = mount(2);
-      layoutForm.layout.elements[1]!.lane!.textSize = 40;
+      layoutForm.layout.lanes[1]!.lane.textAnchor = TextAnchor.Right;
       layoutForm.editor.selection.set(['1', '2']);
 
-      const mixed = layoutForm.selectedLaneData.value!.textSize;
-      layoutForm.selectedLaneData.value!.textSize = 50;
+      const mixed = layoutForm.selectedLaneData.value!.textAnchor;
+      layoutForm.selectedLaneData.value!.textAnchor = TextAnchor.Left;
 
       expect(mixed).toBeUndefined();
-      expect(layoutForm.layout.elements.map((lane) => lane.lane?.textSize)).toEqual([50, 50]);
+      expect(layoutForm.layout.lanes.map((lane) => lane.lane.textAnchor)).toEqual([
+        TextAnchor.Left,
+        TextAnchor.Left,
+      ]);
+    });
+  });
+
+  describe('selectedStyles', () => {
+    it('edits the style of lanes and lists together', () => {
+      const layoutForm = mountWith(1, [newSplitsElement('')]);
+      const list = layoutForm.layout.elements[0]!;
+      layoutForm.editor.selection.set(['1', list.id]);
+
+      layoutForm.selectedStyles.value!.textSize = 42;
+
+      expect(layoutForm.layout.lanes[0]!.lane.style.textSize).toBe(42);
+      expect(list.splits?.style.textSize).toBe(42);
+    });
+
+    it('offers no style for a selection with a text', () => {
+      const layoutForm = mountWith(1, [newTextElement('')]);
+      layoutForm.editor.selection.set(['1', layoutForm.layout.elements[0]!.id]);
+
+      expect(layoutForm.selectedStyles.value).toBeUndefined();
+    });
+  });
+
+  describe('selectedVisibility', () => {
+    it('edits the visibility of every selected lane and element', () => {
+      const layoutForm = mountWith(1, [newTextElement('')]);
+      layoutForm.editor.selection.set(['1', layoutForm.layout.elements[0]!.id]);
+
+      layoutForm.selectedVisibility.value!.show = 'official';
+
+      expect(layoutForm.layout.lanes[0]!.visibility.show).toBe('official');
+      expect(layoutForm.layout.elements[0]!.visibility.show).toBe('official');
     });
   });
 
   describe('pasteProperties', () => {
-    it('gives the selected lanes the copied text and keeps their numbers', () => {
+    it('gives the selected lanes the copied data and keeps their numbers', () => {
       const layoutForm = mount(2);
-      layoutForm.layout.elements[0]!.lane!.textSize = 30;
+      layoutForm.layout.lanes[0]!.lane.style.textSize = 30;
+      layoutForm.layout.lanes[0]!.visibility.show = 'always';
       layoutForm.editor.selection.selectOnly('1');
       layoutForm.copyProperties();
       layoutForm.editor.selection.selectOnly('2');
 
       layoutForm.pasteProperties();
 
-      expect(layoutForm.layout.elements[1]!.lane).toEqual({
+      expect(layoutForm.layout.lanes[1]!.lane).toEqual({
+        ...layoutForm.layout.lanes[0]!.lane,
         number: 2,
-        textSize: 30,
-        textAnchor: layoutForm.layout.elements[0]!.lane!.textAnchor,
       });
+      expect(layoutForm.layout.lanes[1]!.visibility.show).toBe('always');
+    });
+
+    it('gives the selected texts the copied text and keeps their boxes', () => {
+      const layoutForm = mountWith(0, [newTextElement(''), newTextElement('')]);
+      const [source, target] = layoutForm.layout.elements;
+      source!.text!.template = faker.lorem.words(3);
+      target!.x = 0.5;
+      layoutForm.editor.selection.selectOnly(source!.id);
+      layoutForm.copyProperties();
+      layoutForm.editor.selection.selectOnly(target!.id);
+
+      layoutForm.pasteProperties();
+
+      expect(target!.text).toEqual(source!.text);
+      expect(target!.x).toBe(0.5);
     });
   });
 
@@ -753,8 +1047,17 @@ describe('provideLayoutForm', () => {
 
       layoutForm.rotateSelection(90);
 
-      expect(laneAngle(layoutForm.layout.elements[0]!)).toBeCloseTo(90);
+      expect(laneAngle(layoutForm.layout.lanes[0]!)).toBeCloseTo(90);
       expect(layoutForm.editor.history.canUndo.value).toBe(true);
+    });
+
+    it('turns a single element to an angle', () => {
+      const layoutForm = mountWith(0, [newTextElement('')]);
+      layoutForm.editor.selection.selectOnly(layoutForm.layout.elements[0]!.id);
+
+      layoutForm.rotateSelection(270);
+
+      expect(layoutForm.layout.elements[0]!.rotationDeg).toBe(180);
     });
   });
 
@@ -787,107 +1090,142 @@ describe('provideLayoutForm', () => {
     });
   });
 
-  describe('nudgeLanes', () => {
-    it('moves the selected lane', () => {
+  describe('setLocked', () => {
+    it('locks a single lane', () => {
       const layoutForm = mount(2);
-      layoutForm.editor.selection.selectOnly('1');
-      const before = layoutForm.layout.elements[0]![CornerKey.TopLeft].x;
 
-      layoutForm.nudgeLanes(10, 0);
+      layoutForm.setLocked('2', true);
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft].x).toBe(before + 10);
+      expect(layoutForm.layout.lanes[1]!.locked).toBe(true);
+      expect(layoutForm.layout.lanes[0]!.locked).toBe(false);
+    });
+  });
+
+  describe('restack', () => {
+    it('moves the selected element to the top of the stack', () => {
+      const layoutForm = mountWith(0, [newTextElement(''), newTextElement(''), newTextElement('')]);
+      const [first, second, third] = layoutForm.layout.elements;
+      layoutForm.editor.selection.selectOnly(first!.id);
+
+      layoutForm.restack('front');
+
+      expect(layoutForm.layout.elements.map((element) => element.id)).toEqual([
+        second!.id,
+        third!.id,
+        first!.id,
+      ]);
+    });
+  });
+
+  describe('moveLayer', () => {
+    it('moves an element after another one of its list', () => {
+      const layoutForm = mountWith(0, [newTextElement(''), newTextElement(''), newTextElement('')]);
+      const [first, second, third] = layoutForm.layout.elements;
+
+      layoutForm.moveLayer(first!.id, third!.id, true);
+
+      expect(layoutForm.layout.elements.map((element) => element.id)).toEqual([
+        second!.id,
+        third!.id,
+        first!.id,
+      ]);
     });
 
-    it('keeps a locked lane in place', () => {
-      const layoutForm = mount(2);
-      layoutForm.editor.selection.selectOnly('1');
-      layoutForm.toggleLock();
-      const before = layoutForm.layout.elements[0]![CornerKey.TopLeft].x;
+    it('moves no lane', () => {
+      const layoutForm = mountWith(1, [newTextElement('')]);
 
-      layoutForm.nudgeLanes(10, 0);
-
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft].x).toBe(before);
-    });
-
-    it('ignores a missing layout', () => {
-      const layoutForm = mount();
-
-      layoutForm.nudgeLanes(1, 1);
+      layoutForm.moveLayer('1', layoutForm.layout.elements[0]!.id, true);
 
       expect(layoutForm.editor.history.canUndo.value).toBe(false);
     });
   });
 
-  describe('setLaneLocked', () => {
-    it('locks a single lane', () => {
-      const layoutForm = mount(2);
+  describe('groupSelection', () => {
+    it('puts the selected elements into a group and selects it', () => {
+      const layoutForm = mountWith(0, [newTextElement(''), newSplitsElement('')]);
+      const ids = layoutForm.layout.elements.map((element) => element.id);
+      layoutForm.editor.selection.set(ids);
 
-      layoutForm.setLaneLocked('2', true);
+      layoutForm.groupSelection();
 
-      expect(layoutForm.layout.elements[1]!.locked).toBe(true);
-      expect(layoutForm.layout.elements[0]!.locked).toBe(false);
+      const [group] = layoutForm.layout.elements;
+      expect(group?.group?.children.map((child) => child.id)).toEqual(ids);
+      expect([...layoutForm.editor.selection.selected.value]).toEqual([group!.id]);
     });
   });
 
-  describe('alignSelection', () => {
-    it('lines up the selected lanes at an edge', () => {
-      const layoutForm = mount(2);
-      layoutForm.layout.elements[1]![CornerKey.TopLeft].x = 400;
-      layoutForm.layout.elements[1]![CornerKey.BottomLeft].x = 400;
-      layoutForm.editor.selection.set(['1', '2']);
+  describe('ungroupSelection', () => {
+    it('replaces the selected group by its children and selects them', () => {
+      const layoutForm = mountWith(0, [groupOf(newTextElement(''), newTextElement(''))]);
+      const group = layoutForm.layout.elements[0]!;
+      const ids = group.group!.children.map((child) => child.id);
+      layoutForm.editor.selection.selectOnly(group.id);
 
-      layoutForm.alignSelection('left');
+      layoutForm.ungroupSelection();
 
-      expect(laneBounds(layoutForm.layout.elements[0]!).minX).toBe(400);
+      expect(layoutForm.layout.elements.map((element) => element.id)).toEqual(ids);
+      expect([...layoutForm.editor.selection.selected.value]).toEqual(ids);
+    });
+  });
+
+  describe('pressElement', () => {
+    it('selects the outermost group of a pressed element', () => {
+      const layoutForm = mountWith(0, [groupOf(newTextElement(''), newTextElement(''))]);
+      const group = layoutForm.layout.elements[0]!;
+
+      const target = layoutForm.pressElement(group.group!.children[0]!.id, false);
+
+      expect(target).toBe(group.id);
+      expect([...layoutForm.editor.selection.selected.value]).toEqual([group.id]);
+    });
+  });
+
+  describe('enterGroupAt', () => {
+    it('enters the group of a double-clicked element and selects the element', () => {
+      const layoutForm = mountWith(0, [groupOf(newTextElement(''), newTextElement(''))]);
+      const group = layoutForm.layout.elements[0]!;
+      const child = group.group!.children[1]!;
+
+      layoutForm.enterGroupAt(child.id);
+
+      expect(layoutForm.enteredGroup.value).toBe(group.id);
+      expect([...layoutForm.editor.selection.selected.value]).toEqual([child.id]);
+      expect(layoutForm.pressElement(child.id, false)).toBe(child.id);
+    });
+  });
+
+  describe('selectLayer', () => {
+    it('steps into the group of a selected layer', () => {
+      const layoutForm = mountWith(0, [groupOf(newTextElement(''), newTextElement(''))]);
+      const group = layoutForm.layout.elements[0]!;
+
+      layoutForm.selectLayer(group.group!.children[0]!.id, false);
+
+      expect(layoutForm.enteredGroup.value).toBe(group.id);
     });
 
-    it('records the alignment as one history entry', () => {
+    it('adds a lane to the selection', () => {
       const layoutForm = mount(2);
-      layoutForm.layout.elements[1]![CornerKey.TopLeft].x = 400;
-      layoutForm.layout.elements[1]![CornerKey.BottomLeft].x = 400;
-      layoutForm.editor.history.commit();
-      layoutForm.editor.selection.set(['1', '2']);
-      layoutForm.alignSelection('left');
-
-      layoutForm.editor.history.undo();
-
-      expect(laneBounds(layoutForm.layout.elements[0]!).minX).toBe(480);
-    });
-
-    it('centers a single lane in the image', () => {
-      const layoutForm = mount(1);
       layoutForm.editor.selection.selectOnly('1');
 
-      layoutForm.alignSelection('centerY');
+      layoutForm.selectLayer('2', true);
 
-      const bounds = laneBounds(layoutForm.layout.elements[0]!);
-      expect((bounds.minY + bounds.maxY) / 2).toBe(540);
-    });
-
-    it('keeps a locked lane in place', () => {
-      const layoutForm = mount(2);
-      layoutForm.layout.elements[1]!.locked = true;
-      const before = laneBounds(layoutForm.layout.elements[1]!);
-      layoutForm.editor.selection.set(['1', '2']);
-
-      layoutForm.alignSelection('top');
-
-      expect(laneBounds(layoutForm.layout.elements[1]!)).toEqual(before);
+      expect([...layoutForm.editor.selection.selected.value]).toEqual(['1', '2']);
     });
   });
 
-  describe('distributeSelection', () => {
-    it('evens out the gaps between the selected lanes', () => {
-      const layoutForm = mount(3);
-      layoutForm.layout.elements[1]![CornerKey.TopLeft].y += 20;
-      layoutForm.layout.elements[1]![CornerKey.TopRight].y += 20;
-      layoutForm.layout.elements[1]![CornerKey.BottomRight].y += 20;
-      layoutForm.layout.elements[1]![CornerKey.BottomLeft].y += 20;
-      layoutForm.editor.selection.selectAll();
+  describe('duplicateInPlace', () => {
+    it('puts copies above the selected elements and selects them', () => {
+      const layoutForm = mountWith(0, [newTextElement('')]);
+      const original = layoutForm.layout.elements[0]!;
+      layoutForm.editor.selection.selectOnly(original.id);
 
-      layoutForm.distributeSelection('y');
+      layoutForm.duplicateInPlace();
 
-      expect(laneBounds(layoutForm.layout.elements[1]!).minY).toBe(220);
+      const copy = layoutForm.layout.elements[1]!;
+      expect(copy.id).not.toBe(original.id);
+      expect(copy.x).toBe(original.x);
+      expect([...layoutForm.editor.selection.selected.value]).toEqual([copy.id]);
     });
   });
 
@@ -895,7 +1233,7 @@ describe('provideLayoutForm', () => {
     it('moves and scales the selected lanes into new bounds', () => {
       const layoutForm = mount(2);
       layoutForm.editor.selection.selectAll();
-      const from = laneBounds(layoutForm.layout.elements[0]!);
+      const from = laneBounds(layoutForm.layout.lanes[0]!);
 
       layoutForm.transformSelection({
         minX: 0,
@@ -904,7 +1242,7 @@ describe('provideLayoutForm', () => {
         maxY: 270,
       });
 
-      expect(laneBounds(layoutForm.layout.elements[0]!)).toEqual({
+      expect(laneBounds(layoutForm.layout.lanes[0]!)).toEqual({
         minX: 0,
         maxX: 480,
         minY: from.minY,
@@ -914,8 +1252,8 @@ describe('provideLayoutForm', () => {
 
     it('keeps a locked lane in place', () => {
       const layoutForm = mount(2);
-      layoutForm.layout.elements[1]!.locked = true;
-      const before = laneBounds(layoutForm.layout.elements[1]!);
+      layoutForm.layout.lanes[1]!.locked = true;
+      const before = laneBounds(layoutForm.layout.lanes[1]!);
       layoutForm.editor.selection.selectAll();
 
       layoutForm.transformSelection({
@@ -925,7 +1263,171 @@ describe('provideLayoutForm', () => {
         maxY: 100,
       });
 
-      expect(laneBounds(layoutForm.layout.elements[1]!)).toEqual(before);
+      expect(laneBounds(layoutForm.layout.lanes[1]!)).toEqual(before);
+    });
+
+    it('moves and scales a selected element into new bounds on whole pixels', () => {
+      const layoutForm = mountWith(0, [newTextElement('')]);
+      const element = layoutForm.layout.elements[0]!;
+      layoutForm.editor.selection.selectOnly(element.id);
+
+      layoutForm.transformSelection({
+        minX: 100,
+        minY: 200,
+        maxX: 500.4,
+        maxY: 300,
+      });
+
+      expect([element.x * 1920, element.y * 1080, element.w * 1920, element.h * 1080]).toEqual([
+        100, 200, 400, 100,
+      ]);
+    });
+  });
+
+  describe('nudge', () => {
+    it('moves the selected lane', () => {
+      const layoutForm = mount(2);
+      layoutForm.editor.selection.selectOnly('1');
+      const before = layoutForm.layout.lanes[0]![CornerKey.TopLeft].x;
+
+      layoutForm.nudge(10, 0);
+
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft].x).toBe(before + 10);
+    });
+
+    it('keeps a locked lane in place', () => {
+      const layoutForm = mount(2);
+      layoutForm.editor.selection.selectOnly('1');
+      layoutForm.toggleLock();
+      const before = layoutForm.layout.lanes[0]![CornerKey.TopLeft].x;
+
+      layoutForm.nudge(10, 0);
+
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft].x).toBe(before);
+    });
+
+    it('ignores a missing layout', () => {
+      const layoutForm = mount();
+
+      layoutForm.nudge(1, 1);
+
+      expect(layoutForm.editor.history.canUndo.value).toBe(false);
+    });
+
+    it('moves the selected lanes and elements together', () => {
+      const layoutForm = mountWith(1, [newTextElement('')]);
+      const element = layoutForm.layout.elements[0]!;
+      const lane = layoutForm.layout.lanes[0]!;
+      const before = [element.x * 1920, lane[CornerKey.TopLeft].x];
+      layoutForm.editor.selection.set(['1', element.id]);
+
+      layoutForm.nudge(10, 0);
+
+      expect(element.x * 1920).toBeCloseTo(before[0]! + 10, 6);
+      expect(lane[CornerKey.TopLeft].x).toBe(before[1]! + 10);
+    });
+  });
+
+  describe('alignSelection', () => {
+    it('lines up the selected lanes at an edge', () => {
+      const layoutForm = mount(2);
+      layoutForm.layout.lanes[1]![CornerKey.TopLeft].x = 400;
+      layoutForm.layout.lanes[1]![CornerKey.BottomLeft].x = 400;
+      layoutForm.editor.selection.set(['1', '2']);
+
+      layoutForm.alignSelection('left');
+
+      expect(laneBounds(layoutForm.layout.lanes[0]!).minX).toBe(400);
+    });
+
+    it('records the alignment as one history entry', () => {
+      const layoutForm = mount(2);
+      layoutForm.layout.lanes[1]![CornerKey.TopLeft].x = 400;
+      layoutForm.layout.lanes[1]![CornerKey.BottomLeft].x = 400;
+      layoutForm.editor.history.commit();
+      layoutForm.editor.selection.set(['1', '2']);
+      layoutForm.alignSelection('left');
+
+      layoutForm.editor.history.undo();
+
+      expect(laneBounds(layoutForm.layout.lanes[0]!).minX).toBe(480);
+    });
+
+    it('centers a single lane in the image', () => {
+      const layoutForm = mount(1);
+      layoutForm.editor.selection.selectOnly('1');
+
+      layoutForm.alignSelection('centerY');
+
+      const bounds = laneBounds(layoutForm.layout.lanes[0]!);
+      expect((bounds.minY + bounds.maxY) / 2).toBe(540);
+    });
+
+    it('keeps a locked lane in place', () => {
+      const layoutForm = mount(2);
+      layoutForm.layout.lanes[1]!.locked = true;
+      const before = laneBounds(layoutForm.layout.lanes[1]!);
+      layoutForm.editor.selection.set(['1', '2']);
+
+      layoutForm.alignSelection('top');
+
+      expect(laneBounds(layoutForm.layout.lanes[1]!)).toEqual(before);
+    });
+  });
+
+  describe('distributeSelection', () => {
+    it('evens out the gaps between the selected lanes', () => {
+      const layoutForm = mount(3);
+      layoutForm.layout.lanes[1]![CornerKey.TopLeft].y += 20;
+      layoutForm.layout.lanes[1]![CornerKey.TopRight].y += 20;
+      layoutForm.layout.lanes[1]![CornerKey.BottomRight].y += 20;
+      layoutForm.layout.lanes[1]![CornerKey.BottomLeft].y += 20;
+      layoutForm.editor.selection.selectAll();
+
+      layoutForm.distributeSelection('y');
+
+      expect(laneBounds(layoutForm.layout.lanes[1]!).minY).toBe(220);
+    });
+  });
+
+  describe('copyElements', () => {
+    it('keeps the selected elements for pasting', () => {
+      const layoutForm = mountWith(0, [newTextElement('')]);
+      layoutForm.editor.selection.selectOnly(layoutForm.layout.elements[0]!.id);
+
+      layoutForm.copyElements();
+      layoutForm.pasteElements();
+
+      expect(layoutForm.layout.elements).toHaveLength(2);
+    });
+  });
+
+  describe('pasteElements', () => {
+    it('adds the copies shifted and selects them, each paste further away', () => {
+      const layoutForm = mountWith(0, [newTextElement('')]);
+      const original = layoutForm.layout.elements[0]!;
+      layoutForm.editor.selection.selectOnly(original.id);
+      layoutForm.copyElements();
+
+      layoutForm.pasteElements();
+      layoutForm.pasteElements();
+
+      const [, first, second] = layoutForm.layout.elements;
+      expect(first!.x * 1920).toBeCloseTo(original.x * 1920 + 20, 6);
+      expect(second!.x * 1920).toBeCloseTo(original.x * 1920 + 40, 6);
+      expect([...layoutForm.editor.selection.selected.value]).toEqual([second!.id]);
+    });
+  });
+
+  describe('duplicateElements', () => {
+    it('adds shifted copies of the selected elements', () => {
+      const layoutForm = mountWith(0, [newTextElement('')]);
+      layoutForm.editor.selection.selectOnly(layoutForm.layout.elements[0]!.id);
+
+      layoutForm.duplicateElements();
+
+      expect(layoutForm.layout.elements).toHaveLength(2);
+      expect(layoutForm.editor.history.canUndo.value).toBe(true);
     });
   });
 
@@ -937,7 +1439,7 @@ describe('provideLayoutForm', () => {
 
       expect(layoutForm.layout.frame.width).toBe(1280);
       expect(layoutForm.layout.frame.height).toBe(720);
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft]).toEqual({
         x: 320,
         y: 106.67,
       });
@@ -950,7 +1452,7 @@ describe('provideLayoutForm', () => {
       layoutForm.editor.history.undo();
 
       expect(layoutForm.layout.frame.width).toBe(1920);
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft]).toEqual({
         x: 480,
         y: 160,
       });

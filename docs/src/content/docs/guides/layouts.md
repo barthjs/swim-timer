@@ -1,64 +1,93 @@
 ---
 title: Layouts
-description: Set up the AR overlay, which shows the results on the lanes of the camera image.
+description: Build overlays from texts, images, lists, and lanes in the editor.
 sidebar:
   order: 5
 ---
 
-The AR overlay shows the rank, the name, and the time of each swimmer directly on the lanes of the camera image,
-following the perspective of the camera. A lane appears once its swimmer has finished.
+A layout describes an overlay: lanes that follow the perspective of a camera, and above them texts, images,
+headings, lane rows, and the lists of the splits and of the start list. Layouts are built on the Editor page, and every layout
+shows as its own overlay, see [Overlays](./overlays.md).
 
-A layout describes where the lanes appear in the image of one camera position. Each layout has its own
-AR overlay, which the dashboard lists. Layouts are created on the Editor page.
+## Building a layout
 
-## Setting up a layout
+1. Create a layout with the resolution of the browser source. Lanes are only needed for an overlay
+   on the lanes of a camera image.
+2. Set the background, the colors of the palette, and the formats of times and names in the document setup.
+3. Add texts, images, lists, headings, and lane rows with the tools on the left and place them on the image.
+4. Choose for each element when it appears and how, such as only while the heat runs.
+5. Save the layout. Its open overlays show it at once.
 
-1. Create a layout with the resolution of the browser source and the number of lanes the camera shows.
-2. Choose a snapshot of the camera image as background image.
-   A snapshot from the streaming software shows the image exactly as the browser source covers it.
-3. Drag the corners of the first and of the last lane onto the pool in the image.
-4. Distribute the lanes, which places the lanes in between following the perspective.
-5. Correct single lanes if needed and lock them, so distributing again does not move them.
-6. Set the numbers and the text of the lanes, then save the layout.
+The symbol in front of a field names it when the pointer rests on it, and the help of the editor lists the shortcuts.
 
-The question marks and the help of the editor explain each setting and the shortcuts.
+## Elements
+
+| Element    | Content                                                                 | Reference                                  |
+| ---------- | ----------------------------------------------------------------------- | ------------------------------------------ |
+| Text       | A text with placeholders for the heat, a lane, and a record.            | [Texts](../reference/texts.md)             |
+| Image      | An uploaded PNG or JPEG, such as a logo.                                | [Images](../reference/images.md)           |
+| Splits     | The newest time of every lane that touches, each for a few seconds.     | [Splits](../reference/splits.md)           |
+| Start list | The lanes of the heat, ordered by rank once the result is official.     | [Start lists](../reference/start-lists.md) |
+| Heading    | The event and the heat in one line that grows with its content.         | [Headings](../reference/headings.md)       |
+| Lane row   | Number, swimmer, and club of one lane in one line that grows with them. | [Lane rows](../reference/lane-rows.md)     |
+| Lane       | Rank, name, and time on a lane of the camera image, in its perspective. | [Lanes](../reference/lanes.md)             |
+
+Texts, images, lists, headings, and lane rows lie above the lanes in the order of the layers, the topmost first.
+They can be grouped, so they move and scale together. A double click enters a group, a double click on a text
+edits it in place. The editor shows every element with the data of a sample heat, whatever its visibility.
+
+A text with a background and an empty text draws a colored box, so several texts build a bar
+such as the number, the name, and the club of a lane in three colors.
+
+## Colors and fonts
+
+The palette of a layout names six colors by their role, such as the accent. The colors of a text refer to a role
+or are colors of their own, and a list or a lane takes every color from the palette unless it sets one itself.
+Changing the palette therefore recolors the whole layout.
+
+Swim-Timer comes with Barlow in three widths, Barlow Condensed, Barlow Semi Condensed, and Barlow,
+each from Regular to ExtraBold, and new texts start with Barlow Semi Condensed.
+The other fonts are those of the computer Swim-Timer runs on and the uploaded ones. When a layout is saved,
+every font of the computer it uses is copied among the uploaded fonts, so the overlay looks the same
+after a move to another computer. Uploaded fonts and images that a layout uses cannot be deleted.
+
+## Safe areas
+
+A television or a projector may crop the edges of the image. The view menu of the editor shows the safe areas
+of EBU R 95 as dashed lines, and elements snap to their edges.
+
+| Area        | Distance from each edge   | Keeps inside                          |
+| ----------- | ------------------------- | ------------------------------------- |
+| Action safe | 3.5 % of width and height | Everything that has to be seen        |
+| Title safe  | 5 % of width and height   | Texts and graphics, such as the timer |
 
 ## Lanes
 
-A layout holds at least one and at most ten lanes, as many as a timing device reports. Each lane is a shape
-of four free corners, which the editor moves, scales, turns, and distorts.
+A layout holds at most ten lanes, as many as a timing device reports. Each lane is a shape of four free corners,
+which the editor moves, scales, turns, and distorts.
 
-| Action         | Use                                                                                            |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| Add            | The lane tool draws a new lane, a click places it in its default size, up to ten lanes.        |
-| Remove         | Removing a lane numbers the remaining lanes again in their order.                              |
-| Turn           | The handle above a selected lane or the rotation of the transform panel turns its corners.     |
-| Distort        | The corners of a single lane are dragged by their handles or entered in the transform panel.   |
-| Distribute     | The lanes are spread evenly between the first and the last lane, which may lie at either edge. |
-| Lock           | A locked lane cannot be moved, the marquee skips it, and distributing keeps it in place.       |
-| Text           | Text size and alignment belong to each lane. Several selected lanes are edited together.       |
-| Copy and paste | Copied properties give other lanes the same text size and alignment.                           |
+1. Choose a snapshot of the camera image as background image.
+   A snapshot from the streaming software shows the image exactly as the browser source covers it.
+2. Drag the corners of the first and of the last lane onto the pool in the image.
+3. Distribute the lanes, which places the lanes in between following the perspective.
+4. Correct single lanes if needed and lock them, so distributing again does not move them.
 
-A lane drawn in red is dented, twisted, or mirrored, and the AR overlay does not show it.
+| Action     | Use                                                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| Add        | The lane tool draws a new lane, a click places it in its default size, up to ten lanes.        |
+| Remove     | Removing a lane numbers the remaining lanes again in their order.                              |
+| Turn       | The handle above a selected lane or the rotation of the transform panel turns its corners.     |
+| Distort    | The corners of a single lane are dragged by their handles or entered in the transform panel.   |
+| Distribute | The lanes are spread evenly between the first and the last lane, which may lie at either edge. |
+| Lock       | A locked lane cannot be moved, the marquee skips it, and distributing keeps it in place.       |
 
-The editor follows Affinity: the tool column selects, moves the canvas, zooms, or draws a lane,
-the context bar below the toolbar shows the fields of the selected lanes, and the panels beside the canvas
-show the transform with the corners and the layers with the distribution of the lanes below them.
-The document button next to the file menu opens the setup with the name, the description, and the resolution.
-
-## Lane numbers
-
-The lanes of a layout count from 1 without gaps. Lane 1 shows the first lane of the pool, and every further number
-the next lane. Pools that count their lanes from 0 are recognized from the start list, so a layout fits both
-numberings without a setting.
-
-- Giving a lane a number that another lane has swaps the two numbers.
-- Reversing the numbers gives the lane with the last number the first one, so the top lane can show the highest lane.
+A lane drawn in red is dented, twisted, or mirrored, and the overlay does not show it.
+[Lanes](../reference/lanes.md) describes how the numbers of the layout map onto the lanes of the pool.
 
 ## Resolution
 
-A layout stores the lanes relative to the image, so it fits every browser source with the same aspect ratio,
-such as 1280 x 720 and 1920 x 1080. With another aspect ratio, the lanes are distorted.
+A layout stores every element relative to the image, so it fits every browser source with the same aspect ratio,
+such as 1280 x 720 and 1920 x 1080. With another aspect ratio, the elements are stretched.
 
 ## Background image
 
@@ -68,8 +97,9 @@ the layout without it. An image pasted with Ctrl+V in the editor becomes the bac
 ## Sharing layouts
 
 A layout can be exported as a file and imported in another installation, where it replaces a layout with the same
-name once it is saved. Renaming a layout changes the URL of its AR overlay, so browser sources that show it
-need the new URL. An open AR overlay picks up a saved layout when it is reloaded.
+name once it is saved. Images and fonts that do not come with Swim-Timer travel separately
+and have to be uploaded there as well.
+Renaming a layout changes the URL of its overlay, so browser sources that show it need the new URL.
 
 The name of a layout is also its file name, so it cannot contain any of `/ \ < > : " | ? *`
 or be a name Windows keeps for a device, such as `CON` or `NUL`.

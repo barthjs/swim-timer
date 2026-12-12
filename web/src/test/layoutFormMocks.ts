@@ -1,6 +1,8 @@
 import type { useToast } from '@nuxt/ui/composables';
 import { vi } from 'vitest';
 
+import type { assetRepository } from '@/api/repositories/asset';
+import type { fontRepository } from '@/api/repositories/font';
 import type { layoutRepository } from '@/api/repositories/layout';
 import type { downloadJSON } from '@/lib/browser/download';
 import type { KeyValueStore } from '@/lib/browser/keyValueStore';
@@ -21,6 +23,14 @@ export const layoutFormMocks = {
     save: vi.fn<typeof layoutRepository.save>(),
     delete: vi.fn<typeof layoutRepository.delete>(async () => {}),
   },
+  fonts: {
+    list: vi.fn<typeof fontRepository.list>(async () => []),
+    fileUrl: vi.fn<typeof fontRepository.fileUrl>((name) => `/fonts/${name}`),
+  },
+  assets: {
+    list: vi.fn<typeof assetRepository.list>(async () => []),
+    fileUrl: vi.fn<typeof assetRepository.fileUrl>((name) => `/assets/${name}`),
+  },
   download: vi.fn<typeof downloadJSON>(),
   images: {
     get: vi.fn<KeyValueStore<Blob>['get']>(async () => null),
@@ -37,6 +47,8 @@ export function resetLayoutFormMocks(): void {
   layoutFormMocks.layouts.get.mockReset();
   layoutFormMocks.layouts.save.mockReset();
   layoutFormMocks.layouts.delete.mockReset().mockResolvedValue(undefined);
+  layoutFormMocks.fonts.list.mockReset().mockResolvedValue([]);
+  layoutFormMocks.assets.list.mockReset().mockResolvedValue([]);
   layoutFormMocks.download.mockReset();
   layoutFormMocks.images.get.mockReset().mockResolvedValue(null);
   layoutFormMocks.images.set.mockReset().mockResolvedValue(undefined);

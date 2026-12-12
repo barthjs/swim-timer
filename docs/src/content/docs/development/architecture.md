@@ -87,7 +87,10 @@ The web interface in `web/` is a Vue application with Nuxt UI and Tailwind CSS:
 
 The overlays are a second entry of the same Vite project, without Nuxt UI and Tailwind CSS, since streaming software
 renders them with an old Chromium, see [Browser compatibility](../guides/overlays.md#browser-compatibility). They are
-built for Chromium 90 and only use browser features available there.
+built for Chromium 90 and only use browser features available there. One page draws any layout by its name.
+The components in `components/overlay` draw the content of an element in both the overlay and the editor,
+with scoped CSS and the colors of the palette as CSS variables, and `lib/overlay` fills the placeholders
+and decides when an element appears. The editor passes a sample heat in place of the live one.
 
 The live heat reaches the overlays, the scoreboard, and the web interface through a websocket. Everything else goes
 through the JSON API under `/api`, which the [API reference](/api/) describes. The websocket also carries:
@@ -111,7 +114,7 @@ through the JSON API under `/api`, which the [API reference](/api/) describes. T
 ### Editor
 
 The editor is built from blocks in `components/editor`, `composables/editor`, and `lib/editor`.
-The layout editor describes each kind of object in `LAYOUT_KINDS` of `lib/layout/lanes.ts`
+The layout editor describes each kind of object in `LAYOUT_KINDS` of `lib/layout/layout.ts`
 by the type `ElementKind` of `lib/editor/kinds.ts`, and the blocks ask the kind instead of the object:
 
 | Field        | Meaning                                                                              |
@@ -122,9 +125,20 @@ by the type `ElementKind` of `lib/editor/kinds.ts`, and the blocks ask the kind 
 | `count`      | An optional minimum and maximum per page or per document                             |
 | `icon`       | The Lucide icon in the tool column, the layers, and the properties                   |
 
+A layout keeps its lanes apart from the other elements. The lanes are edited in pixels of the reference resolution,
+since the projection of their corners works in pixels, and the boxes stay in the fractions the layout stores.
+`lib/editor/boxes.ts` and `lib/editor/tree.ts` move, scale, group, and stack the boxes, and
+`lib/editor/textLayout.ts` breaks a text like the overlay draws it, with the fonts `useFontFaces` loads.
+
+The editor and the overlays load every font as a TTF or OTF file from the backend. The build copies the fonts
+that come with Swim-Timer from their npm packages into `web/dist/fonts`, as `web/vite.config.ts` lists them,
+and the backend offers them like the fonts of the operating system. `internal/fontinfo` reads the names
+and the vertical extent of every font without its kerning tables, since `sfnt` fails on some of them
+and the backend needs no kerning.
+
 The lane numbers are a sequence of `lib/editor/sequence.ts`, which numbers objects from 1 without gaps
 apart from their order in the layout. `sharedData` of `lib/editor/shared.ts` lets the properties edit the data
-of several lanes together, and `rowCells` of `lib/editor/placement.ts` places the lanes of a new layout.
+of several objects together, and `rowCells` of `lib/editor/placement.ts` places the lanes of a new layout.
 
 ## Translations
 

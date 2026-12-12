@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"slices"
 	"sync"
@@ -31,9 +32,13 @@ import (
 	"github.com/barthjs/swim-timer/internal/store"
 	"github.com/barthjs/swim-timer/internal/webhook"
 	"github.com/barthjs/swim-timer/internal/ws"
+	"github.com/barthjs/swim-timer/web"
 )
 
 const (
+	// defaultFontFamily is the family of the fonts that come with the application that new texts start with,
+	// see the bundled fonts in web/vite.config.ts.
+	defaultFontFamily = "Barlow Semi Condensed"
 	// rateLimitCleanupInterval is how often expired rate limit entries are removed.
 	rateLimitCleanupInterval = 15 * time.Minute
 	// sessionCleanupInterval is how often expired sessions are removed.
@@ -57,6 +62,10 @@ type Deps struct {
 	// The recordings are still written below the local path of the configuration,
 	// so a replacement must use the same root to list them.
 	Storage media.Storage
+	// BundledFonts replaces the fonts that come with the application, see web.Fonts.
+	BundledFonts fs.FS
+	// SystemFontDirs replaces the folders the fonts of the operating system are read from, see store.SystemFontDirs.
+	SystemFontDirs []string
 	// Updater installs newer releases. Nil builds one for Version, see NewUpdater.
 	Updater service.Updater
 }
@@ -100,9 +109,16 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 	a.rateLimiter = in.RateLimiter
 	a.session = in.Session
 
-	stores := NewStores(ctx, logger, in.Storage)
+	bundledFonts := deps.BundledFonts
+	if bundledFonts == nil {
+		bundledFonts = web.Fonts()
+	}
+	systemFontDirs := deps.SystemFontDirs
+	if systemFontDirs == nil {
+		systemFontDirs = store.SystemFontDirs()
+	}
+	stores := NewStores(ctx, logger, in.Storage, bundledFonts, systemFontDirs)
 	meetStore := stores.Meet
-	layoutStore := stores.Layout
 	recordingStore := stores.Recording
 
 	// The device reports every opened and closed port, so the clients learn the state of the dependencies without polling.
@@ -158,6 +174,11 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 		a.webhooks.Publish(domain.WebhookEventMeetReloaded, func() any { return api.ToMeetResponse(meetService.GetOverview()) })
 	})
 
+	layoutService := service.NewLayoutService(logger, a.hub, stores.Layout, stores.Font, stores.Asset)
+	if err := layoutService.EnsureDefaults(ctx, in.Bundle, string(cfg.App.Language)); err != nil {
+		return nil, fmt.Errorf("seeding default layouts: %w", err)
+	}
+
 	server = api.New(ctx, api.Deps{
 		Options: apiOptions(cfg),
 		Logger:  logger,
@@ -168,12 +189,16 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 		RateLimiter: in.RateLimiter,
 		Session:     in.Session,
 
-		AuthService: service.NewAuthService(authOptions(cfg.App), in.Session),
+		AssetService: service.NewAssetService(stores.Asset, stores.Layout),
+		AuthService:  service.NewAuthService(authOptions(cfg.App), in.Session),
 		ConfigService: service.NewConfigService(cfg, service.ConfigOptions{
 			FilePath: deps.ConfigFilePath,
 			Sources:  deps.ConfigSources,
 		}),
-		LayoutService:      service.NewLayoutService(logger, a.hub, layoutStore),
+		FontService: service.NewFontService(service.FontOptions{
+			DefaultFamily: defaultFontFamily,
+		}, stores.Font, stores.Layout),
+		LayoutService:      layoutService,
 		MeetService:        meetService,
 		RecordBreakService: recordBreakService,
 		RecordTableService: service.NewRecordTableService(stores.RecordTable, meetStore),

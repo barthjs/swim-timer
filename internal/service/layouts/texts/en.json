@@ -1,0 +1,22 @@
+{
+  "format.decimalSeparator": "point",
+  "info.timer": "{{time}}",
+  "info.recordHead": "",
+  "info.recordNew": "New record",
+  "info.recordEqualled": "Record equalled",
+  "info.recordPrevious": "Previous {{recordPrevious}}",
+  "info.recordBody": "",
+  "info.recordName": "{{name}}",
+  "info.recordTime": "{{laneTime}}",
+  "timer.timer": "{{time}}",
+  "startlist.panel": "",
+  "startlist.startList": "Record",
+  "ar.lane-1": "Record",
+  "ar.lane-2": "Record",
+  "ar.lane-3": "Record",
+  "ar.lane-4": "Record",
+  "ar.lane-5": "Record",
+  "ar.lane-6": "Record",
+  "ar.lane-7": "Record",
+  "ar.lane-8": "Record"
+}

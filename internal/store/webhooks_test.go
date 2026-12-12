@@ -23,9 +23,9 @@ func TestWebhookStore_List(t *testing.T) {
 		st := NewWebhookStore(storage)
 		webhook := testWebhook(t, "valid")
 		require.NoError(t, st.Save(ctx, webhook.ID, webhook))
-		writeFile(t, filepath.Join(root, webhooksFolder, "notes.txt"), "")
-		writeFile(t, filepath.Join(root, webhooksFolder, "nested", "deep.json"), "{}")
-		writeFile(t, filepath.Join(root, "other.json"), "{}")
+		writeFile(t, filepath.Join(root, webhooksFolder, "notes.txt"), []byte(""))
+		writeFile(t, filepath.Join(root, webhooksFolder, "nested", "deep.json"), []byte("{}"))
+		writeFile(t, filepath.Join(root, "other.json"), []byte("{}"))
 
 		webhooks, err := st.List(ctx)
 
@@ -43,7 +43,7 @@ func TestWebhookStore_List(t *testing.T) {
 		st := NewWebhookStore(storage)
 		webhook := testWebhook(t, "valid")
 		require.NoError(t, st.Save(ctx, webhook.ID, webhook))
-		writeFile(t, filepath.Join(root, webhooksFolder, "broken.json"), "{not json")
+		writeFile(t, filepath.Join(root, webhooksFolder, "broken.json"), []byte("{not json"))
 
 		webhooks, err := st.List(ctx)
 
@@ -61,7 +61,7 @@ func TestWebhookStore_Get(t *testing.T) {
 		t.Parallel()
 
 		storage, root := newTestStorageWithRoot(t)
-		writeFile(t, filepath.Join(root, webhooksFolder, "broken.json"), "{not json")
+		writeFile(t, filepath.Join(root, webhooksFolder, "broken.json"), []byte("{not json"))
 
 		_, err := NewWebhookStore(storage).Get(t.Context(), "broken")
 

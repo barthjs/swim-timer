@@ -1,46 +1,42 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { computed, watchEffect } from 'vue';
 
-import '@/assets/css/overlay-tokens.css';
-import ArLaneContent from '@/components/overlay/ArLaneContent.vue';
-import { heatLaneNumber, laneStyle, layoutLanes, type EditorLayout } from '@/lib/layout/lanes';
+import LaneContent from '@/components/overlay/LaneContent.vue';
+import { useLayoutForm } from '@/composables/layout/useLayoutForm';
+import { heatLaneNumber, laneStyle } from '@/lib/layout/lanes';
+import { colorVariables, widgetColors } from '@/lib/overlay/colors';
 
-// Shows every lane as the AR overlay draws it, with sample values, so the result can be judged while editing.
-// Each lane shows the lane of the heat the AR overlay maps to it.
+// Shows every lane as the overlay draws it with the sample heat, so the result can be judged while editing.
+// Each lane shows the lane of the heat the overlay maps to it.
 const props = defineProps<{
-  layout: EditorLayout;
   firstLane: number;
 }>();
 
-const { t } = useI18n();
+const { layout, lanes, files, sample } = useLayoutForm();
 
-// Sample finish times, which differ slightly from lane to lane
-const SAMPLE_TIME_MS = 61_230;
-const SAMPLE_TIME_STEP_MS = 870;
+watchEffect(() => {
+  for (const element of lanes.value) {
+    if (element.lane.style.font) void files.ensureFont(element.lane.style.font);
+  }
+});
 
-const lanes = computed(() =>
-  layoutLanes(props.layout.elements).flatMap((element) => {
-    if (!element.lane) return [];
-    const heatLane = heatLaneNumber(element.lane.number, props.firstLane);
-    // The sample ranks count from 1, whatever the pool numbering
-    const rank = heatLane - props.firstLane + 1;
-
+const items = computed(() =>
+  lanes.value.flatMap((element) => {
+    // The sample heat numbers its lanes from 1, whatever the pool numbering
+    const lane = sample.value.heat?.lanes[String(element.lane.number)];
+    if (!lane) return [];
+    const font = element.lane.style.font;
     return [
       {
-        id: element.id,
-        style: laneStyle(element),
-        textAnchor: element.lane.textAnchor,
-        textSize: element.lane.textSize,
+        element,
         lane: {
-          number: heatLane,
-          rank,
-          firstName: t('pages.editor.previewFirstName'),
-          lastName: t('pages.editor.previewLastName', {
-            lane: heatLane,
-          }),
-          time: SAMPLE_TIME_MS + rank * SAMPLE_TIME_STEP_MS,
-          finished: true,
+          ...lane,
+          number: heatLaneNumber(element.lane.number, props.firstLane),
+        },
+        family: font ? files.familyOf(font) : '',
+        style: {
+          ...laneStyle(element),
+          ...colorVariables(widgetColors(element.lane.style.colors, layout.palette)),
         },
       },
     ];
@@ -50,8 +46,13 @@ const lanes = computed(() =>
 
 <template>
   <div class="pointer-events-none absolute inset-0 overflow-hidden">
-    <div v-for="item in lanes" :key="item.id" :style="item.style">
-      <ArLaneContent :lane="item.lane" :text-anchor="item.textAnchor" :text-size="item.textSize" />
+    <div v-for="item in items" :key="item.element.id" :style="item.style">
+      <LaneContent
+        :lane="item.lane"
+        :config="item.element.lane"
+        :format="layout.format"
+        :family="item.family"
+      />
     </div>
   </div>
 </template>

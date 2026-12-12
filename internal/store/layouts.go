@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"slices"
+	"strings"
 
 	"github.com/barthjs/swim-timer/internal/domain"
 	"github.com/barthjs/swim-timer/internal/media"
@@ -10,21 +12,28 @@ import (
 // layoutsFolder is the storage folder the layouts are kept in.
 const layoutsFolder = "layouts"
 
-// LayoutStore keeps every layout as a JSON file in the storage, named after the layout.
+// LayoutStore keeps every layout as a YAML file in the storage, named after the layout.
+// It also reads layouts written by hand as JSON or TOML, and saving one turns it into YAML.
 type LayoutStore struct {
-	files *jsonFiles[domain.Layout]
+	files *dataFiles[domain.Layout]
 }
 
 // NewLayoutStore creates a LayoutStore.
 func NewLayoutStore(storage media.Storage) *LayoutStore {
 	return &LayoutStore{
-		files: newJSONFiles[domain.Layout](storage, layoutsFolder, "layout"),
+		files: newDataFiles[domain.Layout](storage, layoutsFolder, "layout", extensionYAML),
 	}
 }
 
-// List returns the names of all layouts, sorted by name.
-func (s *LayoutStore) List(ctx context.Context) ([]string, error) {
-	return s.files.names(ctx)
+// List returns all layouts, sorted by name, and fails if one of them cannot be read.
+func (s *LayoutStore) List(ctx context.Context) ([]domain.Layout, error) {
+	layouts, err := s.files.list(ctx)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortFunc(layouts, func(a, b domain.Layout) int { return strings.Compare(a.Name, b.Name) })
+
+	return layouts, nil
 }
 
 // Get returns the layout with the given name, or apperr.ErrNotFound if it does not exist.
@@ -43,4 +52,23 @@ func (s *LayoutStore) Save(ctx context.Context, name string, layout domain.Layou
 // A name that cannot address a layout file fails with ErrInvalidName.
 func (s *LayoutStore) Delete(ctx context.Context, name string) error {
 	return s.files.delete(ctx, name)
+}
+
+// Seed stores the layouts if no layout is stored yet, so the layouts of the user are never replaced.
+func (s *LayoutStore) Seed(ctx context.Context, layouts []domain.Layout) error {
+	existing, err := s.files.names(ctx)
+	if err != nil {
+		return err
+	}
+	if len(existing) > 0 {
+		return nil
+	}
+
+	for _, layout := range layouts {
+		if err := s.Save(ctx, layout.Name, layout); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

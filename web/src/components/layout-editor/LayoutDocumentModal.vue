@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import type { LayoutDecimalSeparator, LayoutMinutes, LayoutNameFormat } from '@/api/types/layout';
+import ColorField from '@/components/form/ColorField.vue';
 import HelpHint from '@/components/form/HelpHint.vue';
 import { useLayoutForm } from '@/composables/layout/useLayoutForm';
 import { useRatioLock } from '@/composables/editor/useRatioLock';
@@ -13,24 +15,58 @@ import {
   type FrameAspect,
   type FrameSize,
 } from '@/lib/layout/frame';
-import {
-  DIMENSION_MAX,
-  DIMENSION_MIN,
-  LAYOUT_DESCRIPTION_MAX,
-  LAYOUT_NAME_MAX,
-  frameOf,
-} from '@/lib/layout/lanes';
+import { DIMENSION_MAX, DIMENSION_MIN, LAYOUT_LIMITS, frameOf } from '@/lib/layout/layout';
+import { PALETTE_ROLES } from '@/lib/overlay/colors';
+import { formatTime } from '@/lib/overlay/format';
 import { countLabel } from '@/lib/form/validation';
 
 // The selection of the aspect ratio: a common one, or any ratio the fields below give
 type AspectChoice = FrameAspect['key'] | 'free';
 
-// The document setup of Affinity: the name of the layout and its reference resolution, with undo and redo.
+// The document setup of Affinity: the name of the layout, its reference resolution, its background,
+// the colors of its palette, and how it writes times and names, with undo and redo.
 // The fields belong to the editor page's form, which shows the errors of a failed save,
 // and write into the layout at once, so the dialog only closes and saving stays with the toolbar.
 const { t } = useI18n();
 const layoutForm = useLayoutForm();
-const { layout, dirtyForm, documentSetupOpen } = layoutForm;
+const { layout, dirtyForm, documentSetupOpen, swatches } = layoutForm;
+
+// A time of the sample heat, which shows the chosen format of a time
+const SAMPLE_TIME_MS = 58_734;
+
+const minutesItems = computed(() =>
+  (['auto', 'always'] satisfies LayoutMinutes[]).map((value) => ({
+    label: formatTime(SAMPLE_TIME_MS, {
+      ...layout.format,
+      minutes: value,
+    }),
+    value,
+  })),
+);
+
+const decimalItems = computed(() =>
+  [1, 2].map((value) => ({
+    label: formatTime(SAMPLE_TIME_MS, {
+      ...layout.format,
+      decimals: value,
+    }),
+    value,
+  })),
+);
+
+const separatorItems = computed(() =>
+  (['point', 'comma'] satisfies LayoutDecimalSeparator[]).map((value) => ({
+    label: t(`pages.editor.format.separator.${value}`),
+    value,
+  })),
+);
+
+const nameItems = computed(() =>
+  (['full', 'short', 'lastFirst'] satisfies LayoutNameFormat[]).map((value) => ({
+    label: t(`pages.editor.format.name.${value}`),
+    value,
+  })),
+);
 
 // While the ratio is locked, the other dimension of the resolution follows a changed one.
 // lockedAspect is the common aspect ratio the lock was set to. The selection keeps showing it,
@@ -166,27 +202,27 @@ function isCurrentResolution(resolution: FrameSize): boolean {
       <div class="@container flex flex-col gap-3">
         <UFormField
           :label="t('fields.name')"
-          :hint="countLabel(layout.name, LAYOUT_NAME_MAX)"
+          :hint="countLabel(layout.name, LAYOUT_LIMITS.name)"
           name="name"
           required
         >
           <UInput
             v-model="layout.name"
             v-bind="dirtyForm.fieldProps('name')"
-            :maxlength="LAYOUT_NAME_MAX"
+            :maxlength="LAYOUT_LIMITS.name"
             class="w-full"
           />
         </UFormField>
 
         <UFormField
           :label="t('fields.description')"
-          :hint="countLabel(layout.description ?? '', LAYOUT_DESCRIPTION_MAX)"
+          :hint="countLabel(layout.description ?? '', LAYOUT_LIMITS.description)"
           name="description"
         >
           <UInput
             :model-value="layout.description ?? ''"
             v-bind="dirtyForm.fieldProps('description')"
-            :maxlength="LAYOUT_DESCRIPTION_MAX"
+            :maxlength="LAYOUT_LIMITS.description"
             class="w-full"
             @update:model-value="(value: string) => (layout.description = value || null)"
             @change="() => layoutForm.editor.history.commit()"
@@ -266,6 +302,66 @@ function isCurrentResolution(resolution: FrameSize): boolean {
               @click="layoutForm.setFrameSize(resolution.width, resolution.height)"
             />
           </div>
+        </div>
+
+        <h3 class="heading-card text-highlighted">{{ t('pages.editor.background') }}</h3>
+        <USwitch v-model="layout.background.enabled" :label="t('pages.editor.backgroundEnabled')" />
+        <div v-if="layout.background.enabled" class="grid grid-cols-1 gap-3 @sm:grid-cols-2">
+          <UFormField :label="t('pages.editor.backgroundColor')" name="background.color">
+            <ColorField v-model="layout.background.color" :swatches="swatches" />
+          </UFormField>
+          <UFormField
+            :label="t('pages.editor.backgroundOpacity')"
+            :hint="`${Math.round(layout.background.opacity * 100)} %`"
+            name="background.opacity"
+          >
+            <USlider
+              :model-value="layout.background.opacity"
+              :min="0"
+              :max="1"
+              :step="0.05"
+              @update:model-value="
+                (value) => {
+                  if (typeof value === 'number') layout.background.opacity = value;
+                }
+              "
+            />
+          </UFormField>
+        </div>
+
+        <h3 class="heading-card text-highlighted">{{ t('pages.editor.palette') }}</h3>
+        <div class="grid grid-cols-1 gap-3 @sm:grid-cols-2">
+          <UFormField
+            v-for="role in PALETTE_ROLES"
+            :key="role"
+            :label="t(`editor.palette.${role}`)"
+            :name="`palette.${role}`"
+          >
+            <ColorField v-model="layout.palette[role]" />
+          </UFormField>
+        </div>
+
+        <h3 class="heading-card text-highlighted">{{ t('pages.editor.format.title') }}</h3>
+        <div class="grid grid-cols-1 gap-3 @sm:grid-cols-2">
+          <UFormField :label="t('pages.editor.format.minutes')" name="format.minutes">
+            <USelect v-model="layout.format.minutes" :items="minutesItems" class="w-full" />
+          </UFormField>
+          <UFormField :label="t('pages.editor.format.decimals')" name="format.decimals">
+            <USelect v-model="layout.format.decimals" :items="decimalItems" class="w-full" />
+          </UFormField>
+          <UFormField
+            :label="t('pages.editor.format.separator.title')"
+            name="format.decimalSeparator"
+          >
+            <USelect
+              v-model="layout.format.decimalSeparator"
+              :items="separatorItems"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField :label="t('pages.editor.format.name.title')" name="format.name">
+            <USelect v-model="layout.format.name" :items="nameItems" class="w-full" />
+          </UFormField>
         </div>
       </div>
     </template>

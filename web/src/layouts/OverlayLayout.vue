@@ -24,6 +24,5 @@ onMounted(() => {
   height: 100vh;
   overflow: hidden;
   pointer-events: none;
-  color: var(--overlay-secondary);
 }
 </style>

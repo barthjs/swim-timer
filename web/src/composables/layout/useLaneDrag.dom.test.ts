@@ -7,11 +7,15 @@ import { pointer } from '@/test/pointer';
 import { mountLayoutForm, resetLayoutFormMocks } from '@/test/layoutForm';
 import { useLaneDrag } from '@/composables/layout/useLaneDrag';
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    t: (key: string) => key,
-  }),
-}));
+vi.mock('vue-i18n', async () => {
+  const { ref } = await import('vue');
+  return {
+    useI18n: () => ({
+      t: (key: string) => key,
+      locale: ref('en'),
+    }),
+  };
+});
 vi.mock('@nuxt/ui/composables', async () => {
   const { layoutFormMocks } = await import('@/test/layoutFormMocks');
   return {
@@ -28,6 +32,12 @@ vi.mock('@/composables/ui/useConfirm', async () => {
 });
 vi.mock('@/api/repositories/layout', async () => ({
   layoutRepository: (await import('@/test/layoutFormMocks')).layoutFormMocks.layouts,
+}));
+vi.mock('@/api/repositories/font', async () => ({
+  fontRepository: (await import('@/test/layoutFormMocks')).layoutFormMocks.fonts,
+}));
+vi.mock('@/api/repositories/asset', async () => ({
+  assetRepository: (await import('@/test/layoutFormMocks')).layoutFormMocks.assets,
 }));
 vi.mock('@/lib/browser/download', async () => ({
   downloadJSON: (await import('@/test/layoutFormMocks')).layoutFormMocks.download,
@@ -97,7 +107,7 @@ describe('useLaneDrag', () => {
     it('moves a lane by the distance of the pointer', () => {
       const { layoutForm, drag } = mount();
       const before = {
-        ...layoutForm.layout.elements[0]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[0]![CornerKey.TopLeft],
       };
 
       drag.startLaneDrag(
@@ -121,7 +131,7 @@ describe('useLaneDrag', () => {
       );
       window.dispatchEvent(pointer('pointerup'));
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft]).toEqual({
         x: before.x + 20,
         y: before.y + 10,
       });
@@ -131,7 +141,7 @@ describe('useLaneDrag', () => {
     it('records one history entry for the whole drag', () => {
       const { layoutForm, drag } = mount();
       const before = {
-        ...layoutForm.layout.elements[0]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[0]![CornerKey.TopLeft],
       };
       drag.startLaneDrag(
         pointer('pointerdown', {
@@ -156,18 +166,18 @@ describe('useLaneDrag', () => {
 
       layoutForm.editor.history.undo();
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft]).toEqual(before);
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft]).toEqual(before);
     });
 
     it('moves the whole selection and skips locked lanes', () => {
       const { layoutForm, drag } = mount();
       layoutForm.editor.selection.selected.value = new Set(['1', '2']);
-      layoutForm.layout.elements[1]!.locked = true;
+      layoutForm.layout.lanes[1]!.locked = true;
       const locked = {
-        ...layoutForm.layout.elements[1]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[1]![CornerKey.TopLeft],
       };
       const moved = {
-        ...layoutForm.layout.elements[0]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[0]![CornerKey.TopLeft],
       };
 
       drag.startLaneDrag(
@@ -185,11 +195,11 @@ describe('useLaneDrag', () => {
       );
       window.dispatchEvent(pointer('pointerup'));
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft]).toEqual({
         x: moved.x,
         y: moved.y + 40,
       });
-      expect(layoutForm.layout.elements[1]![CornerKey.TopLeft]).toEqual(locked);
+      expect(layoutForm.layout.lanes[1]![CornerKey.TopLeft]).toEqual(locked);
     });
 
     it('adds a lane to the selection with Shift', () => {
@@ -256,7 +266,7 @@ describe('useLaneDrag', () => {
     it('converts the pointer into pixels of the reference resolution', () => {
       const { layoutForm, drag } = mount(false, 0.5);
       const before = {
-        ...layoutForm.layout.elements[0]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[0]![CornerKey.TopLeft],
       };
 
       drag.startLaneDrag(
@@ -274,7 +284,7 @@ describe('useLaneDrag', () => {
       );
       window.dispatchEvent(pointer('pointerup'));
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopLeft]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopLeft]).toEqual({
         x: before.x + 20,
         y: before.y + 10,
       });
@@ -282,9 +292,8 @@ describe('useLaneDrag', () => {
 
     it('snaps a moved lane onto its neighbor', () => {
       const { layoutForm, drag } = mount(true);
-      const lane1 = layoutForm.layout.elements[0]!;
-      const gap =
-        layoutForm.layout.elements[1]![CornerKey.TopLeft].y - lane1[CornerKey.BottomLeft].y;
+      const lane1 = layoutForm.layout.lanes[0]!;
+      const gap = layoutForm.layout.lanes[1]![CornerKey.TopLeft].y - lane1[CornerKey.BottomLeft].y;
 
       drag.startLaneDrag(
         pointer('pointerdown', {
@@ -301,14 +310,12 @@ describe('useLaneDrag', () => {
       );
       window.dispatchEvent(pointer('pointerup'));
 
-      expect(lane1[CornerKey.BottomLeft].y).toBe(
-        layoutForm.layout.elements[1]![CornerKey.TopLeft].y,
-      );
+      expect(lane1[CornerKey.BottomLeft].y).toBe(layoutForm.layout.lanes[1]![CornerKey.TopLeft].y);
     });
 
     it('aligns a moved lane with the edges of the others without a corner in reach', () => {
       const { layoutForm, drag } = mount(true);
-      const lane1 = layoutForm.layout.elements[0]!;
+      const lane1 = layoutForm.layout.lanes[0]!;
       const left = lane1[CornerKey.TopLeft].x;
 
       drag.startLaneDrag(
@@ -336,7 +343,7 @@ describe('useLaneDrag', () => {
 
     it('keeps the move on one axis while Shift is held', () => {
       const { layoutForm, drag } = mount();
-      const lane = layoutForm.layout.elements[0]!;
+      const lane = layoutForm.layout.lanes[0]!;
       const before = {
         ...lane[CornerKey.TopLeft],
       };
@@ -373,7 +380,7 @@ describe('useLaneDrag', () => {
     it('keeps even gaps to the neighbors without an edge in reach', () => {
       // Zoomed in, so the corners of the neighbors are out of the snap reach
       const { layoutForm, drag } = mount(true, 2);
-      const lane = layoutForm.layout.elements[1]!;
+      const lane = layoutForm.layout.lanes[1]!;
       const top = lane[CornerKey.TopLeft].y;
       drag.startLaneDrag(pointer('pointerdown'), '2');
 
@@ -392,7 +399,7 @@ describe('useLaneDrag', () => {
         x: [500],
         y: [],
       });
-      const lane = layoutForm.layout.elements[0]!;
+      const lane = layoutForm.layout.lanes[0]!;
       drag.startLaneDrag(pointer('pointerdown'), '1');
 
       window.dispatchEvent(
@@ -408,9 +415,8 @@ describe('useLaneDrag', () => {
     it('snaps to no hidden lane', () => {
       const { layoutForm, drag } = mount(true);
       layoutForm.editor.visibility.toggle('2');
-      const lane1 = layoutForm.layout.elements[0]!;
-      const gap =
-        layoutForm.layout.elements[1]![CornerKey.TopLeft].y - lane1[CornerKey.BottomLeft].y;
+      const lane1 = layoutForm.layout.lanes[0]!;
+      const gap = layoutForm.layout.lanes[1]![CornerKey.TopLeft].y - lane1[CornerKey.BottomLeft].y;
       drag.startLaneDrag(pointer('pointerdown'), '1');
 
       window.dispatchEvent(
@@ -421,13 +427,13 @@ describe('useLaneDrag', () => {
       );
 
       expect(lane1[CornerKey.BottomLeft].y).not.toBe(
-        layoutForm.layout.elements[1]![CornerKey.TopLeft].y,
+        layoutForm.layout.lanes[1]![CornerKey.TopLeft].y,
       );
     });
 
     it('narrows a lane pushed against the image border', () => {
       const { layoutForm, drag } = mount();
-      const lane = layoutForm.layout.elements[0]!;
+      const lane = layoutForm.layout.lanes[0]!;
       const top = lane[CornerKey.TopLeft].y;
       const bottom = lane[CornerKey.BottomLeft].y;
 
@@ -483,7 +489,7 @@ describe('useLaneDrag', () => {
       );
       window.dispatchEvent(pointer('pointerup'));
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopRight]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopRight]).toEqual({
         x: 813,
         y: 140,
       });
@@ -501,7 +507,7 @@ describe('useLaneDrag', () => {
       );
       window.dispatchEvent(pointer('pointerup'));
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopRight]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopRight]).toEqual({
         x: 800,
         y: 140,
       });
@@ -510,7 +516,7 @@ describe('useLaneDrag', () => {
     it('snaps a corner onto a neighboring lane', () => {
       const { layoutForm, drag } = mount(true);
       const target = {
-        ...layoutForm.layout.elements[1]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[1]![CornerKey.TopLeft],
       };
 
       drag.startCornerDrag(pointer('pointerdown'), '1', CornerKey.BottomLeft);
@@ -521,13 +527,13 @@ describe('useLaneDrag', () => {
         }),
       );
 
-      expect(layoutForm.layout.elements[0]![CornerKey.BottomLeft]).toEqual(target);
+      expect(layoutForm.layout.lanes[0]![CornerKey.BottomLeft]).toEqual(target);
       expect(drag.feedback.value.point).toEqual(target);
     });
 
     it('aligns a corner with the edges of other lanes without a corner in reach', () => {
       const { layoutForm, drag } = mount(true);
-      const right = layoutForm.layout.elements[1]![CornerKey.TopRight].x;
+      const right = layoutForm.layout.lanes[1]![CornerKey.TopRight].x;
 
       drag.startCornerDrag(pointer('pointerdown'), '1', CornerKey.TopRight);
       window.dispatchEvent(
@@ -537,7 +543,7 @@ describe('useLaneDrag', () => {
         }),
       );
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopRight]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopRight]).toEqual({
         x: right,
         y: 50,
       });
@@ -552,7 +558,7 @@ describe('useLaneDrag', () => {
     it('snaps a corner within the reach on the screen when zoomed', () => {
       const { layoutForm, drag } = mount(true, 4);
       const target = {
-        ...layoutForm.layout.elements[1]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[1]![CornerKey.TopLeft],
       };
 
       drag.startCornerDrag(pointer('pointerdown'), '1', CornerKey.BottomLeft);
@@ -563,13 +569,13 @@ describe('useLaneDrag', () => {
         }),
       );
 
-      expect(layoutForm.layout.elements[0]![CornerKey.BottomLeft]).toEqual(target);
+      expect(layoutForm.layout.lanes[0]![CornerKey.BottomLeft]).toEqual(target);
     });
 
     it('keeps the snap reach the same on the screen when zoomed', () => {
       const { layoutForm, drag } = mount(true, 4);
       const target = {
-        ...layoutForm.layout.elements[1]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[1]![CornerKey.TopLeft],
       };
 
       // Within the snap reach in pixels of the reference resolution, but outside it on the screen
@@ -587,7 +593,7 @@ describe('useLaneDrag', () => {
     it('keeps a corner where the pointer is while Ctrl or Cmd is held', () => {
       const { layoutForm, drag } = mount(true);
       const target = {
-        ...layoutForm.layout.elements[1]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[1]![CornerKey.TopLeft],
       };
       drag.startCornerDrag(pointer('pointerdown'), '1', CornerKey.BottomLeft);
       window.dispatchEvent(
@@ -605,7 +611,7 @@ describe('useLaneDrag', () => {
         }),
       );
 
-      expect(layoutForm.layout.elements[0]![CornerKey.BottomLeft]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.BottomLeft]).toEqual({
         x: target.x + 3,
         y: target.y - 4,
       });
@@ -615,7 +621,7 @@ describe('useLaneDrag', () => {
     it('clears the snap feedback on release', () => {
       const { layoutForm, drag } = mount(true);
       const target = {
-        ...layoutForm.layout.elements[1]![CornerKey.TopLeft],
+        ...layoutForm.layout.lanes[1]![CornerKey.TopLeft],
       };
       drag.startCornerDrag(pointer('pointerdown'), '1', CornerKey.BottomLeft);
       window.dispatchEvent(
@@ -642,7 +648,7 @@ describe('useLaneDrag', () => {
       );
       window.dispatchEvent(pointer('pointerup'));
 
-      expect(layoutForm.layout.elements[0]![CornerKey.TopRight]).toEqual({
+      expect(layoutForm.layout.lanes[0]![CornerKey.TopRight]).toEqual({
         x: 1920,
         y: 0,
       });
@@ -663,13 +669,13 @@ describe('useLaneDrag', () => {
       window.dispatchEvent(pointer('pointerup'));
 
       expect(drag.mode.value).toBeNull();
-      expect(laneAngle(layoutForm.layout.elements[0]!)).toBeCloseTo(90);
+      expect(laneAngle(layoutForm.layout.lanes[0]!)).toBeCloseTo(90);
       expect(layoutForm.editor.history.canUndo.value).toBe(true);
     });
 
     it('keeps a locked lane in place', () => {
       const { layoutForm, drag } = mount();
-      layoutForm.layout.elements[0]!.locked = true;
+      layoutForm.layout.lanes[0]!.locked = true;
 
       drag.startRotate(pointer('pointerdown'), '1');
 

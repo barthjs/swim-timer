@@ -48,6 +48,14 @@ const shortcuts = computed<HelpShortcut[]>(() => [
     keys: ['shift'],
     label: t('pages.editor.guide.shortcuts.shiftSelect'),
   },
+  {
+    keys: ['shift'],
+    label: t('pages.editor.guide.shortcuts.shiftResize'),
+  },
+  {
+    keys: ['alt'],
+    label: t('pages.editor.guide.shortcuts.alt'),
+  },
 ]);
 </script>
 

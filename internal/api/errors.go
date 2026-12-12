@@ -38,6 +38,15 @@ type ErrorResponse struct {
 	RequestID string `json:"requestId,omitempty"`
 }
 
+type InUseErrorResponse struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	// UsedBy names what uses the file, sorted.
+	UsedBy []string `json:"usedBy"`
+	// RequestID matches the X-Request-ID header and the log lines of the request.
+	RequestID string `json:"requestId,omitempty"`
+}
+
 type ExistsErrorResponse struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -68,6 +77,11 @@ func (a *API) respondError(w http.ResponseWriter, r *http.Request, err error) {
 	// A data file that cannot be read names itself and the line, so the admin can fix it
 	if dataErr, ok := errors.AsType[*service.DataFileError](err); ok {
 		a.badRequestResponse(w, r, dataErr)
+		return
+	}
+
+	if inUseErr, ok := errors.AsType[*service.InUseError](err); ok {
+		a.inUseResponse(w, r, inUseErr.Layouts)
 		return
 	}
 
@@ -146,6 +160,18 @@ func (a *API) methodNotAllowedResponse(w http.ResponseWriter, r *http.Request) {
 // conflictResponse writes a 409 Conflict response.
 func (a *API) conflictResponse(w http.ResponseWriter, r *http.Request, message string) {
 	a.errorResponse(w, r, http.StatusConflict, codeConflict, message)
+}
+
+// inUseResponse writes a 409 Conflict response for a file in use, naming what uses it.
+func (a *API) inUseResponse(w http.ResponseWriter, r *http.Request, usedBy []string) {
+	if err := writeJSON(w, http.StatusConflict, InUseErrorResponse{
+		Code:      codeConflict,
+		Message:   "the file is in use",
+		UsedBy:    usedBy,
+		RequestID: server.RequestIDFromContext(r.Context()),
+	}, nil); err != nil {
+		a.serverErrorResponse(w, r, err)
+	}
 }
 
 // existsResponse writes a 409 Conflict response for a file of the same name, naming its stored name.

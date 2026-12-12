@@ -3,8 +3,15 @@ package api_test
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"hash/crc32"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -277,7 +284,8 @@ func (m meetFixture) csv() map[domain.MeetFile]string {
 	}
 }
 
-// newLayoutSaveRequest returns a valid layout with random lanes stacked from the top.
+// newLayoutSaveRequest returns a valid layout with random lanes stacked from the top,
+// a text as its first element, and a list of the splits.
 func newLayoutSaveRequest(f *gofakeit.Faker, opts ...func(*api.LayoutSaveRequest)) api.LayoutSaveRequest {
 	description := f.LoremIpsumSentence(6)
 	laneCount := f.IntRange(2, 10)
@@ -289,10 +297,10 @@ func newLayoutSaveRequest(f *gofakeit.Faker, opts ...func(*api.LayoutSaveRequest
 		string(domain.TextAnchorRight),
 	}))
 
-	elements := make([]api.LayoutElementRequest, 0, laneCount)
+	lanes := make([]api.LayoutLaneElementRequest, 0, laneCount)
 	for lane := 1; lane <= laneCount; lane++ {
 		top := 0.01 + float64(lane-1)*(height+0.005)
-		elements = append(elements, api.LayoutElementRequest{
+		lanes = append(lanes, api.LayoutLaneElementRequest{
 			ID:     f.LetterN(16),
 			Kind:   string(domain.LayoutElementLane),
 			Locked: f.Bool(),
@@ -312,12 +320,43 @@ func newLayoutSaveRequest(f *gofakeit.Faker, opts ...func(*api.LayoutSaveRequest
 				X: left,
 				Y: top + height,
 			},
-			Lane: &api.LayoutLaneRequest{
-				Number:     lane,
-				TextSize:   f.IntRange(10, 100),
-				TextAnchor: anchor,
+			Visibility: newLayoutVisibilityRequest(f),
+			Lane: api.LayoutLaneRequest{
+				Number:      lane,
+				TextAnchor:  anchor,
+				Style:       newLayoutStyleRequest(f),
+				RecordBadge: f.Word(),
 			},
 		})
+	}
+
+	text := newLayoutElementRequest(f, string(domain.LayoutElementText))
+	text.RotationDeg = f.Float64Range(-180, 180)
+	text.Text = &api.LayoutTextRequest{
+		Template:   "{{time}} " + f.LoremIpsumSentence(3),
+		Font:       harnessFont,
+		FontSizePt: f.Float64Range(6, 200),
+		FitToBox:   f.Bool(),
+		Color:      "$" + f.RandomString(paletteRoles),
+		AlignX:     f.RandomString([]string{"left", "center", "right"}),
+		AlignY:     f.RandomString([]string{"top", "middle", "bottom"}),
+		LineHeight: f.Float64Range(0.8, 2),
+		Background: api.LayoutBackgroundRequest{
+			Enabled: f.Bool(),
+			Color:   f.HexColor() + "80",
+			Opacity: f.Float64Range(0, 1),
+		},
+		TextCase:     f.RandomString(textCases),
+		CornerRadius: f.Float64Range(0, 20),
+		Lane:         f.IntRange(0, 10),
+	}
+
+	splits := newLayoutElementRequest(f, string(domain.LayoutElementSplits))
+	splits.Splits = &api.LayoutSplitsRequest{
+		Style:     newLayoutStyleRequest(f),
+		Rows:      f.IntRange(1, 10),
+		Gap:       f.IntRange(0, 100),
+		DurationS: f.IntRange(1, 60),
 	}
 
 	layout := api.LayoutSaveRequest{
@@ -327,13 +366,84 @@ func newLayoutSaveRequest(f *gofakeit.Faker, opts ...func(*api.LayoutSaveRequest
 			Width:  f.IntRange(640, 3840),
 			Height: f.IntRange(360, 2160),
 		},
-		Elements: elements,
+		Background: api.LayoutBackgroundRequest{
+			Enabled: f.Bool(),
+			Color:   f.HexColor(),
+			Opacity: f.Float64Range(0, 1),
+		},
+		Palette: api.LayoutPaletteRequest{
+			Primary: f.HexColor(),
+			Accent:  f.HexColor(),
+			Text:    f.HexColor(),
+			Ink:     f.HexColor(),
+			Surface: f.HexColor() + "f2",
+			Row:     f.HexColor() + "b3",
+		},
+		Format: api.LayoutFormatRequest{
+			Minutes:          f.RandomString([]string{"auto", "always"}),
+			Decimals:         f.IntRange(1, 2),
+			DecimalSeparator: f.RandomString([]string{"point", "comma"}),
+			Name:             f.RandomString([]string{"full", "short", "lastFirst"}),
+		},
+		Lanes: lanes,
+		Elements: []api.LayoutElementRequest{
+			text,
+			splits,
+		},
 	}
 	for _, opt := range opts {
 		opt(&layout)
 	}
 	return layout
 }
+
+// paletteRoles are the roles of the colors of a palette, which a color of an element may refer to.
+var paletteRoles = []string{"primary", "accent", "text", "ink", "surface", "row"}
+
+// textCases are the ways a text may change its letters.
+var textCases = []string{"none", "upper", "lower"}
+
+// newLayoutElementRequest returns an element of kind with a random box on the image, without the data of its kind.
+func newLayoutElementRequest(f *gofakeit.Faker, kind string) api.LayoutElementRequest {
+	w := f.Float64Range(0.1, 0.5)
+	h := f.Float64Range(0.1, 0.5)
+	return api.LayoutElementRequest{
+		ID:         f.HexUint(64)[2:],
+		Kind:       kind,
+		Name:       f.Noun(),
+		X:          f.Float64Range(0, 1-w),
+		Y:          f.Float64Range(0, 1-h),
+		W:          w,
+		H:          h,
+		Locked:     f.Bool(),
+		Visibility: newLayoutVisibilityRequest(f),
+	}
+}
+
+// newLayoutVisibilityRequest returns a random visibility of an element.
+func newLayoutVisibilityRequest(f *gofakeit.Faker) api.LayoutVisibilityRequest {
+	return api.LayoutVisibilityRequest{
+		Show:      f.RandomString([]string{"always", "heat", "beforeStart", "running", "notRunning", "finished", "official", "record", "recordNew", "recordEqualled"}),
+		Animation: f.RandomString([]string{"none", "fade", "slideLeft", "slideRight", "slideUp", "slideDown", "fold"}),
+	}
+}
+
+// newLayoutStyleRequest returns a random style of a widget in the font of the harness,
+// with one color of the palette of the layout overridden.
+func newLayoutStyleRequest(f *gofakeit.Faker) api.LayoutStyleRequest {
+	return api.LayoutStyleRequest{
+		Font:         harnessFont,
+		TextSize:     f.IntRange(10, 100),
+		TextCase:     f.RandomString(textCases),
+		CornerRadius: f.IntRange(0, 50),
+		Colors: api.LayoutColorsRequest{
+			Accent: f.HexColor(),
+		},
+	}
+}
+
+// defaultLayoutNames are the layouts every installation starts with, named in English and sorted.
+var defaultLayoutNames = []string{"AR lanes", "Info", "Lane info", "Splits", "Start list", "Timer"}
 
 // layoutName returns a name that addresses a layout file, so it holds no path separator.
 func layoutName(f *gofakeit.Faker) string {
@@ -574,4 +684,111 @@ func newWebhookCreateRequest(f *gofakeit.Faker, webhookURL string) api.WebhookCr
 		Secret:        "whsec_" + base64.StdEncoding.EncodeToString([]byte(f.LetterN(32))),
 		SkipTLSVerify: f.Bool(),
 	}
+}
+
+// newUpload returns a multipart body with data as the "file" field.
+func newUpload(f *gofakeit.Faker, extension string, data []byte) apitest.Multipart {
+	return apitest.Multipart{
+		Files: []apitest.File{
+			{
+				Field:   "file",
+				Name:    f.LetterN(10) + "." + extension,
+				Content: data,
+			},
+		},
+	}
+}
+
+// imageEdge is the edge length of generated images, small enough to keep the tests fast.
+const imageEdge = 32
+
+// newJPEG returns a random square JPEG with an edge length of imageEdge.
+func newJPEG(t testing.TB, f *gofakeit.Faker) []byte {
+	t.Helper()
+	return encodeJPEG(t, newPicture(f, imageEdge, imageEdge))
+}
+
+// newOversizedPNG returns a small PNG whose header claims a resolution above the pixel budget of uploads.
+func newOversizedPNG(t testing.TB, f *gofakeit.Faker) []byte {
+	t.Helper()
+
+	data := newPNG(t, f)
+	// The header chunk follows the signature, and its checksum covers the type and the changed width and height
+	binary.BigEndian.PutUint32(data[16:], math.MaxUint16)
+	binary.BigEndian.PutUint32(data[20:], math.MaxUint16)
+	binary.BigEndian.PutUint32(data[29:], crc32.ChecksumIEEE(data[12:29]))
+	return data
+}
+
+// newPNG returns a random square PNG with an edge length of imageEdge.
+func newPNG(t testing.TB, f *gofakeit.Faker) []byte {
+	t.Helper()
+
+	var buf bytes.Buffer
+	require.NoError(t, png.Encode(&buf, newPicture(f, imageEdge, imageEdge)))
+	return buf.Bytes()
+}
+
+// encodeJPEG encodes an image as JPEG.
+func encodeJPEG(t testing.TB, img image.Image) []byte {
+	t.Helper()
+
+	var buf bytes.Buffer
+	require.NoError(t, jpeg.Encode(&buf, img, &jpeg.Options{
+		Quality: 90,
+	}))
+	return buf.Bytes()
+}
+
+// newPicture draws a gradient with random blocks of the given size, so every generated image differs.
+func newPicture(f *gofakeit.Faker, width, height int) image.Image {
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	from := color.RGBA{
+		R: f.Uint8(),
+		G: f.Uint8(),
+		B: f.Uint8(),
+		A: 255,
+	}
+	to := color.RGBA{
+		R: f.Uint8(),
+		G: f.Uint8(),
+		B: f.Uint8(),
+		A: 255,
+	}
+
+	for y := range height {
+		share := float64(y) / float64(height)
+		row := color.RGBA{
+			R: mixChannel(from.R, to.R, share),
+			G: mixChannel(from.G, to.G, share),
+			B: mixChannel(from.B, to.B, share),
+			A: 255,
+		}
+		for x := range width {
+			img.SetRGBA(x, y, row)
+		}
+	}
+
+	for range 12 {
+		block := color.RGBA{
+			R: f.Uint8(),
+			G: f.Uint8(),
+			B: f.Uint8(),
+			A: 255,
+		}
+		x0, y0 := f.IntRange(0, width-1), f.IntRange(0, height-1)
+		x1, y1 := min(width, x0+f.IntRange(width/8, width/2)), min(height, y0+f.IntRange(height/8, height/2))
+		for y := y0; y < y1; y++ {
+			for x := x0; x < x1; x++ {
+				img.SetRGBA(x, y, block)
+			}
+		}
+	}
+
+	return img
+}
+
+// mixChannel interpolates between two color channel values by share.
+func mixChannel(a, b uint8, share float64) uint8 {
+	return uint8(math.Round(float64(a) + (float64(b)-float64(a))*share))
 }

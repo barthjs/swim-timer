@@ -264,3 +264,28 @@ func loadFrame(event, heat int) []byte {
 		Heat:      heat,
 	})
 }
+
+// putFile stores data at path in storage.
+func putFile(t *testing.T, storage media.Storage, storagePath string, data []byte) {
+	t.Helper()
+
+	require.NoError(t, storage.Put(t.Context(), storagePath, bytes.NewReader(data), int64(len(data))))
+}
+
+// listFiles lists every file below prefix in storage.
+func listFiles(t *testing.T, storage media.Storage, prefix string) []string {
+	t.Helper()
+
+	paths, err := storage.List(t.Context(), prefix)
+	require.NoError(t, err)
+	return paths
+}
+
+// marshalLayout encodes layout as JSON.
+func marshalLayout(t *testing.T, layout domain.Layout) []byte {
+	t.Helper()
+
+	data, err := json.Marshal(layout)
+	require.NoError(t, err)
+	return data
+}

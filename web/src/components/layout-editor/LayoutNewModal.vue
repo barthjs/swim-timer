@@ -15,11 +15,11 @@ import {
   DIMENSION_MAX,
   DIMENSION_MIN,
   LAYOUT_KINDS,
-  LAYOUT_NAME_MAX,
-} from '@/lib/layout/lanes';
+  LAYOUT_LIMITS,
+} from '@/lib/layout/layout';
 
 // Asks for the name, the reference resolution, and the number of lanes of a new layout,
-// whose lanes start evenly spaced in the middle of the image.
+// whose lanes start evenly spaced in the middle of the image, or which starts without lanes.
 // The layout stays a draft in the editor until it is saved, so the dialog stores nothing itself.
 type NewLayoutState = {
   name: string;
@@ -28,8 +28,8 @@ type NewLayoutState = {
   laneCount: number;
 };
 
-// The lanes a new layout starts with, those of a common pool
-const DEFAULT_LANE_COUNT = 8;
+// The lanes a new layout starts with, none, since only an overlay in the perspective of a camera shows them
+const DEFAULT_LANE_COUNT = 0;
 
 const { t } = useI18n();
 const layoutForm = useLayoutForm();
@@ -61,7 +61,7 @@ const {
 const { validate } = useFormValidation<NewLayoutState>(() => ({
   name: {
     required: 'required',
-    max: LAYOUT_NAME_MAX,
+    max: LAYOUT_LIMITS.name,
   },
 }));
 
@@ -94,7 +94,7 @@ function isCurrentResolution(resolution: FrameSize): boolean {
       @submit="void save()"
     >
       <UFormField :label="t('fields.name')" name="name" required>
-        <UInput v-model="state.name" :maxlength="LAYOUT_NAME_MAX" class="w-full" />
+        <UInput v-model="state.name" :maxlength="LAYOUT_LIMITS.name" class="w-full" />
       </UFormField>
 
       <div class="flex flex-col gap-2">
@@ -139,7 +139,7 @@ function isCurrentResolution(resolution: FrameSize): boolean {
         </template>
         <UInputNumber
           v-model="state.laneCount"
-          :min="LAYOUT_KINDS.lane.count?.min ?? 1"
+          :min="0"
           :max="LAYOUT_KINDS.lane.count?.max"
           :step="1"
           class="w-full"

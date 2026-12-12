@@ -34,17 +34,14 @@ const emit = defineEmits<{
 const ROTATE_HANDLE_OFFSET = 24;
 
 const labels = computed(() =>
-  props.lanes.flatMap((lane) => {
-    if (!lane.lane) return [];
+  props.lanes.map((lane) => {
     const number = lane.lane.number;
     const heatLane = heatLaneNumber(number, props.firstLane);
-    return [
-      {
-        id: lane.id,
-        center: laneCenter(lane),
-        text: heatLane === number ? String(number) : `${number} (${heatLane})`,
-      },
-    ];
+    return {
+      id: lane.id,
+      center: laneCenter(lane),
+      text: heatLane === number ? String(number) : `${number} (${heatLane})`,
+    };
   }),
 );
 

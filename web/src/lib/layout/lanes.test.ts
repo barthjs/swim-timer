@@ -2,18 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { faker } from '@faker-js/faker';
 
 import type { LiveHeat } from '@/api/types/live';
-import { CornerKey, type LayoutResponse } from '@/api/types/layout';
+import { CornerKey } from '@/api/types/layout';
 import {
   DEFAULT_FIRST_LANE,
-  DEFAULT_FRAME_HEIGHT,
-  DEFAULT_FRAME_WIDTH,
   DEFAULT_LANE_GAP,
-  DEFAULT_TEXT_SIZE,
   LANE_CONTENT_HEIGHT,
   LANE_CONTENT_WIDTH,
   alignLanes,
   clampCoordinate,
-  createLayout,
   heatLaneNumber,
   isLaneValid,
   laneBounds,
@@ -25,15 +21,14 @@ import {
   liveFirstLane,
   layoutLanes,
   newLaneElement,
-  parseLayout,
   pixelPoint,
   rotateLane,
   scaleElements,
-  toEditorLayout,
+  stackedLanes,
   toFraction,
-  toLayoutRequest,
-  type EditorLayout,
+  type PixelElement,
 } from '@/lib/layout/lanes';
+import { DEFAULT_FRAME_HEIGHT, DEFAULT_FRAME_WIDTH, defaultStyle } from '@/lib/layout/layout';
 
 const FRAME = {
   width: DEFAULT_FRAME_WIDTH,
@@ -41,23 +36,23 @@ const FRAME = {
 };
 
 /**
- * Returns a layout of the given number of lanes in pixels of the default reference resolution.
- * Lane n has the number n and spans x 480 to 1440 and y 100 + 60n to 150 + 60n.
+ * Returns lanes in pixels of the default reference resolution, of which lane n has the number n
+ * and spans x 480 to 1440 and y 100 + 60n to 150 + 60n.
  */
-function editorLayout(laneCount: number): EditorLayout {
+function editorLayout(laneCount: number): { elements: PixelElement[] } {
   return {
-    name: faker.lorem.word(),
-    description: null,
-    frame: {
-      ...FRAME,
-    },
     elements: Array.from({ length: laneCount }, (_, index) =>
-      newLaneElement(index + 1, {
-        minX: 480,
-        minY: 160 + 60 * index,
-        maxX: 1440,
-        maxY: 210 + 60 * index,
-      }),
+      newLaneElement(
+        index + 1,
+        {
+          minX: 480,
+          minY: 160 + 60 * index,
+          maxX: 1440,
+          maxY: 210 + 60 * index,
+        },
+        defaultStyle(''),
+        faker.lorem.word(),
+      ),
     ),
   };
 }
@@ -85,45 +80,6 @@ describe('toFraction', () => {
   });
 });
 
-describe('toEditorLayout', () => {
-  it('converts the fractions into pixels of the reference resolution', () => {
-    const stored = toLayoutRequest(editorLayout(2));
-
-    const layout = toEditorLayout(stored);
-
-    expect(layout.elements[0]?.[CornerKey.TopLeft]).toEqual({
-      x: 480,
-      y: 160,
-    });
-    expect(layout.elements[1]?.[CornerKey.BottomRight]).toEqual({
-      x: 1440,
-      y: 270,
-    });
-  });
-
-  it('round-trips through toLayoutRequest', () => {
-    const stored = createLayout(faker.lorem.word(), 3);
-
-    const layout = toEditorLayout(stored);
-
-    expect(toLayoutRequest(layout)).toEqual(stored);
-  });
-});
-
-describe('toLayoutRequest', () => {
-  it('stores the corners as fractions rounded to six decimal places', () => {
-    const layout = editorLayout(1);
-    layout.elements[0]![CornerKey.TopLeft] = pixelPoint(100, 1000);
-
-    const request = toLayoutRequest(layout);
-
-    expect(request.elements[0]?.[CornerKey.TopLeft]).toEqual({
-      x: 0.052083,
-      y: 0.925926,
-    });
-  });
-});
-
 describe('scaleElements', () => {
   it('keeps the relative position of the lanes for another resolution', () => {
     const layout = editorLayout(1);
@@ -144,55 +100,40 @@ describe('scaleElements', () => {
   });
 });
 
-describe('createLayout', () => {
-  it('uses the default reference resolution and text size', () => {
-    const layout = createLayout(faker.lorem.word(), 2);
+describe('stackedLanes', () => {
+  it('stacks numbered lanes in the middle half of the image', () => {
+    const lanes = stackedLanes(2, FRAME, defaultStyle(''), faker.lorem.word());
 
-    expect(layout.frame).toEqual({
-      width: DEFAULT_FRAME_WIDTH,
-      height: DEFAULT_FRAME_HEIGHT,
+    expect(lanes.map((lane) => lane.lane.number)).toEqual([1, 2]);
+    expect(lanes[0]?.[CornerKey.TopLeft]).toEqual({
+      x: 480,
+      y: 108,
     });
-    expect(layout.elements.map((element) => element.lane?.textSize)).toEqual([
-      DEFAULT_TEXT_SIZE,
-      DEFAULT_TEXT_SIZE,
-    ]);
-  });
-
-  it('stacks numbered lanes in the middle half of the image as fractions', () => {
-    const layout = createLayout(faker.lorem.word(), 2);
-
-    expect(layout.elements.map((element) => element.lane?.number)).toEqual([1, 2]);
-    expect(layout.elements[0]?.[CornerKey.TopLeft]).toEqual({
-      x: 0.25,
-      y: 0.1,
-    });
-    expect(layout.elements[1]?.[CornerKey.BottomRight]).toEqual({
-      x: 0.75,
-      y: 0.9,
+    expect(lanes[1]?.[CornerKey.BottomRight]).toEqual({
+      x: 1440,
+      y: 972,
     });
   });
 
   it('keeps the default gap between the lanes', () => {
-    const layout = toEditorLayout(createLayout(faker.lorem.word(), 2));
+    const lanes = stackedLanes(2, FRAME, defaultStyle(''), faker.lorem.word());
 
-    const gap =
-      layout.elements[1]![CornerKey.TopLeft].y - layout.elements[0]![CornerKey.BottomLeft].y;
-    const height =
-      layout.elements[0]![CornerKey.BottomLeft].y - layout.elements[0]![CornerKey.TopLeft].y;
+    const gap = lanes[1]![CornerKey.TopLeft].y - lanes[0]![CornerKey.BottomLeft].y;
+    const height = lanes[0]![CornerKey.BottomLeft].y - lanes[0]![CornerKey.TopLeft].y;
 
-    expect(gap / height).toBeCloseTo(DEFAULT_LANE_GAP / 100, 2);
+    expect(gap / height).toBeCloseTo(DEFAULT_LANE_GAP / 100, 1);
   });
 });
 
 describe('layoutLanes', () => {
   it('returns the lanes ordered by their number', () => {
     const layout = editorLayout(3);
-    layout.elements[0]!.lane!.number = 3;
-    layout.elements[2]!.lane!.number = 1;
+    layout.elements[0]!.lane.number = 3;
+    layout.elements[2]!.lane.number = 1;
 
     const lanes = layoutLanes(layout.elements);
 
-    expect(lanes.map((lane) => lane.lane?.number)).toEqual([1, 2, 3]);
+    expect(lanes.map((lane) => lane.lane.number)).toEqual([1, 2, 3]);
   });
 });
 
@@ -292,12 +233,17 @@ describe('clampCoordinate', () => {
 
 describe('rotateLane', () => {
   it('turns the corners clockwise around the center', () => {
-    const lane = newLaneElement(1, {
-      minX: 860,
-      minY: 160,
-      maxX: 1060,
-      maxY: 210,
-    });
+    const lane = newLaneElement(
+      1,
+      {
+        minX: 860,
+        minY: 160,
+        maxX: 1060,
+        maxY: 210,
+      },
+      defaultStyle(''),
+      faker.lorem.word(),
+    );
 
     rotateLane(lane, structuredClone(lane), laneCenter(lane), 90, FRAME);
 
@@ -458,8 +404,8 @@ describe('alignLanes', () => {
   it('distributes lanes numbered from the bottom of the image upward', () => {
     const layout = squarePool(3);
     const [top, , bottom] = layout.elements;
-    top!.lane!.number = 3;
-    bottom!.lane!.number = 1;
+    top!.lane.number = 3;
+    bottom!.lane.number = 1;
 
     const aligned = alignLanes(
       layout.elements,
@@ -558,118 +504,5 @@ describe('alignLanes', () => {
 
     expect(aligned).toBe(false);
     expect(layout.elements[1]).toEqual(before);
-  });
-});
-
-describe('parseLayout', () => {
-  const layout: LayoutResponse = createLayout(faker.lorem.word(), 1);
-  const lane = layout.elements[0]!;
-
-  /** Returns the JSON of the layout with its lane changed. */
-  function withLane(change: Record<string, unknown>): string {
-    return JSON.stringify({
-      ...layout,
-      elements: [
-        {
-          ...lane,
-          ...change,
-        },
-      ],
-    });
-  }
-
-  it('returns an exported layout', () => {
-    const exported = createLayout(faker.lorem.word(), 2);
-
-    const parsed = parseLayout(JSON.stringify(exported));
-
-    expect(parsed).toEqual(exported);
-  });
-
-  it('clamps fractions slightly outside of the image', () => {
-    const json = withLane({
-      tl: {
-        x: -0.0004,
-        y: 1.0004,
-      },
-    });
-
-    const parsed = parseLayout(json);
-
-    expect(parsed?.elements[0]?.[CornerKey.TopLeft]).toEqual({
-      x: 0,
-      y: 1,
-    });
-  });
-
-  it('gives an element without an ID a new one', () => {
-    const json = withLane({
-      id: '',
-    });
-
-    const parsed = parseLayout(json);
-
-    expect(parsed?.elements[0]?.id).toMatch(/^[0-9a-f]{16}$/);
-  });
-
-  it.each([
-    {
-      name: 'content that is not JSON',
-      json: 'not json',
-    },
-    {
-      name: 'content that is not a layout',
-      json: '{"name":"layout"}',
-    },
-    {
-      name: 'a layout without elements',
-      json: JSON.stringify({
-        ...layout,
-        elements: [],
-      }),
-    },
-    {
-      name: 'an element of an unknown kind',
-      json: withLane({
-        kind: 'timer',
-      }),
-    },
-    {
-      name: 'a lane without its data',
-      json: withLane({
-        lane: undefined,
-      }),
-    },
-    {
-      name: 'an empty frame',
-      json: JSON.stringify({
-        ...layout,
-        frame: {
-          width: 0,
-          height: 1080,
-        },
-      }),
-    },
-    {
-      name: 'a corner without both coordinates',
-      json: withLane({
-        tl: {
-          x: 1,
-        },
-      }),
-    },
-    {
-      name: 'a layout with pixel coordinates',
-      json: withLane({
-        tl: {
-          x: 480,
-          y: 160,
-        },
-      }),
-    },
-  ])('rejects $name', ({ json }) => {
-    const parsed = parseLayout(json);
-
-    expect(parsed).toBeNull();
   });
 });

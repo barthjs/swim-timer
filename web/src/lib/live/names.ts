@@ -5,22 +5,31 @@ const NAME_PART_START = /(^|[\s'’-])(\p{L})/gu;
  * Writes a competitor as the initial of the first name and the whole last name, capitalizing a last name in capitals.
  */
 export function formatName(firstName: string, lastName: string): string {
-  // A last name in capitals, as many timing exports write it, is capitalized per part,
-  // split at spaces, hyphens, and apostrophes, without recognizing particles.
   const first = collapseWhitespace(firstName);
   const firstInitial = first.length > 0 ? `${first.charAt(0).toUpperCase()}.` : '';
 
-  let last = collapseWhitespace(lastName);
-  if (isAllUpperCase(last)) {
-    last = capitalizeParts(last);
-  }
-
-  return [firstInitial, last].filter(Boolean).join(' ');
+  return [firstInitial, displayLastName(lastName)].filter(Boolean).join(' ');
 }
 
 /** Joins first and last name as they are, leaving out an empty part. */
 export function fullName(firstName: string, lastName: string): string {
   return [collapseWhitespace(firstName), collapseWhitespace(lastName)].filter(Boolean).join(' ');
+}
+
+/**
+ * Writes a competitor as the last name, a comma, and the first name,
+ * capitalizing a last name in capitals like formatName and leaving out the comma with an empty part.
+ */
+export function lastFirstName(firstName: string, lastName: string): string {
+  return [displayLastName(lastName), collapseWhitespace(firstName)].filter(Boolean).join(', ');
+}
+
+/** Returns a last name with its whitespace collapsed and, if it is in capitals, capitalized per part. */
+function displayLastName(lastName: string): string {
+  // A last name in capitals, as many timing exports write it, is capitalized per part,
+  // split at spaces, hyphens, and apostrophes, without recognizing particles.
+  const last = collapseWhitespace(lastName);
+  return isAllUpperCase(last) ? capitalizeParts(last) : last;
 }
 
 /** Trims a text and reduces every run of whitespace to a single space. */

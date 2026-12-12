@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatName, fullName } from '@/lib/live/names';
+import { formatName, fullName, lastFirstName } from '@/lib/live/names';
 
 describe('formatName', () => {
   it.each([
@@ -114,5 +114,30 @@ describe('fullName', () => {
     const name = fullName(first, last);
 
     expect(name).toBe(expected);
+  });
+});
+
+describe('lastFirstName', () => {
+  it('writes the last name before the first name and capitalizes a last name in capitals', () => {
+    const name = lastFirstName('  first  second ', 'VAN DER LAST');
+
+    expect(name).toBe('Van Der Last, first second');
+  });
+
+  it.each([
+    {
+      case: 'the comma without a first name',
+      first: '',
+      last: 'Last',
+      expected: 'Last',
+    },
+    {
+      case: 'the comma without a last name',
+      first: 'First',
+      last: ' ',
+      expected: 'First',
+    },
+  ])('leaves out $case', ({ first, last, expected }) => {
+    expect(lastFirstName(first, last)).toBe(expected);
   });
 });

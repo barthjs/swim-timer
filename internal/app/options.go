@@ -3,8 +3,11 @@ package app
 import (
 	"path"
 
+	"github.com/rs/zerolog"
+
 	"github.com/barthjs/swim-timer/internal/api"
 	"github.com/barthjs/swim-timer/internal/config"
+	"github.com/barthjs/swim-timer/internal/i18n"
 	"github.com/barthjs/swim-timer/internal/media"
 	"github.com/barthjs/swim-timer/internal/recording"
 	"github.com/barthjs/swim-timer/internal/service"
@@ -126,4 +129,15 @@ func webhookOptions(cfg config.Config, version string) webhook.Options {
 		UserAgent:       config.AppName + "/" + version,
 		AllowedNetworks: cfg.Webhook.AllowedNetworks,
 	}
+}
+
+// i18nOptions reports missing translations as warnings during development,
+// where a developer can still add them, and stays quiet in production.
+func i18nOptions(logger zerolog.Logger, cfg config.Config) []i18n.Option {
+	if cfg.App.Env != config.EnvDevelopment {
+		return nil
+	}
+	return []i18n.Option{i18n.WithMissingKeyHandler(func(locale, key string) {
+		logger.Warn().Str("locale", locale).Str("key", key).Msg("missing translation")
+	})}
 }

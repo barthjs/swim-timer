@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import { tabularMeasure } from '@/lib/browser/fonts';
 import { layoutText, type TextMeasure } from '@/lib/editor/textLayout';
 import { MM_PER_PT, type EditorText } from '@/lib/editor/texts';
 
@@ -23,6 +24,8 @@ const props = defineProps<{
   descent?: number;
   // The radius of the corners of the background on screen before zooming, in pixels
   backgroundRadius?: number;
+  // Draws and measures figures at equal width where the font has them
+  tabularFigures?: boolean;
 }>();
 
 // The size of the smallest font and of a step a text that fits its box shrinks by, as textLayout expects them
@@ -47,11 +50,22 @@ const BOX_STYLE = {
 const LINE_STYLE = {
   whiteSpace: 'pre',
 } as const;
+const TABULAR_LINE_STYLE = {
+  ...LINE_STYLE,
+  fontVariantNumeric: 'tabular-nums',
+} as const;
+
+// The measure of the font with figures at equal width if the text sets them, kept while the font stays
+const fontMeasure = computed(() =>
+  props.tabularFigures && props.measure
+    ? tabularMeasure(props.family, props.measure)
+    : props.measure,
+);
 
 const lines = computed(() => {
   const ptToPx = MM_PER_PT * props.pxPerMm;
   const measure =
-    props.measure ?? ((line: string) => Array.from(line).length * ESTIMATED_CHARACTER_WIDTH);
+    fontMeasure.value ?? ((line: string) => Array.from(line).length * ESTIMATED_CHARACTER_WIDTH);
   return layoutText(
     props.content,
     {
@@ -102,7 +116,7 @@ function lineX(width: number): number {
       :fill="text.color"
       :font-size="lines.fontSize"
       :font-family="`'${family}', sans-serif`"
-      :style="LINE_STYLE"
+      :style="tabularFigures ? TABULAR_LINE_STYLE : LINE_STYLE"
       v-text="line.text"
     />
   </svg>

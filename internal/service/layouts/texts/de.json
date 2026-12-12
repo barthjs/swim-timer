@@ -1,0 +1,22 @@
+{
+  "format.decimalSeparator": "comma",
+  "info.timer": "{{time}}",
+  "info.recordHead": "",
+  "info.recordNew": "Neuer Rekord",
+  "info.recordEqualled": "Rekord egalisiert",
+  "info.recordPrevious": "Bisher {{recordPrevious}}",
+  "info.recordBody": "",
+  "info.recordName": "{{name}}",
+  "info.recordTime": "{{laneTime}}",
+  "timer.timer": "{{time}}",
+  "startlist.panel": "",
+  "startlist.startList": "Rekord",
+  "ar.lane-1": "Rekord",
+  "ar.lane-2": "Rekord",
+  "ar.lane-3": "Rekord",
+  "ar.lane-4": "Rekord",
+  "ar.lane-5": "Rekord",
+  "ar.lane-6": "Rekord",
+  "ar.lane-7": "Rekord",
+  "ar.lane-8": "Rekord"
+}

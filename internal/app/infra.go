@@ -10,6 +10,7 @@ import (
 
 	"github.com/barthjs/swim-timer/internal/cmdline"
 	"github.com/barthjs/swim-timer/internal/config"
+	"github.com/barthjs/swim-timer/internal/i18n"
 	"github.com/barthjs/swim-timer/internal/media"
 	"github.com/barthjs/swim-timer/internal/ratelimiter"
 	"github.com/barthjs/swim-timer/internal/recording"
@@ -23,6 +24,7 @@ const sessionCookieName = config.AppName + "_session"
 
 // infra holds the infrastructure of the application, taken from Deps or built from the configuration.
 type infra struct {
+	Bundle      *i18n.Bundle
 	Storage     media.Storage
 	RateLimiter ratelimiter.Limiter
 	Session     *scs.SessionManager
@@ -39,6 +41,10 @@ func newInfra(logger zerolog.Logger, cfg config.Config, deps Deps) (infra, error
 	}
 
 	var err error
+	if in.Bundle, err = i18n.New(i18nOptions(logger, cfg)...); err != nil {
+		return infra{}, fmt.Errorf("loading i18n catalogs: %w", err)
+	}
+
 	if in.Storage == nil {
 		if in.Storage, err = NewStorage(logger, cfg); err != nil {
 			return infra{}, err

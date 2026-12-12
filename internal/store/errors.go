@@ -12,6 +12,8 @@ var (
 	// ErrUnreadableFile is returned together with the readable items of a list
 	// when one of its files cannot be read or decoded, so one broken file does not hide the others.
 	ErrUnreadableFile = errors.New("store: unreadable file")
+	// ErrAmbiguousFile is returned when an item has files in several formats.
+	ErrAmbiguousFile = errors.New("store: item stored in several formats")
 )
 
 // ExistsError is returned when a file of the name exists and the call may not replace it.

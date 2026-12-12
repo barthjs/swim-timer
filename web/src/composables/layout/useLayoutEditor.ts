@@ -5,31 +5,32 @@ import { useEditorGuides } from '@/composables/editor/useEditorGuides';
 import { useEditorSelection } from '@/composables/editor/useEditorSelection';
 import { useEditorVisibility } from '@/composables/editor/useEditorVisibility';
 import { useHistory } from '@/composables/editor/useHistory';
+import { useRatioLock } from '@/composables/editor/useRatioLock';
 import { backgroundImageStore } from '@/lib/layout/backgroundImages';
-import { frameOf, type EditorLayout } from '@/lib/layout/lanes';
+import { frameOf, type EditorLayout } from '@/lib/layout/layout';
 
 /**
  * Holds the editing state of the layout canvas apart from the saved layout,
- * with the selection by lane keys in the order of their numbers.
+ * with the selection by the keys of the elements in the order Tab steps through them.
  */
 export function useLayoutEditor(
   layout: EditorLayout,
-  laneKeys: () => readonly string[],
+  elementKeys: () => readonly string[],
   savedName: () => string | null,
 ) {
-  const selection = useEditorSelection(laneKeys);
+  const selection = useEditorSelection(elementKeys);
 
-  // The lanes hidden for a while, such as to reach one that another covers
+  // The elements hidden for a while
   const visibility = useEditorVisibility<string>();
 
-  // Whether lanes are dragged, which holds back the automatic history checkpoint until the drag ends
+  // Whether elements are dragged, which holds back the automatic history checkpoint until the drag ends
   const dragging = ref(false);
 
   const history = useHistory(layout, {
     paused: () => dragging.value,
   });
 
-  // The image behind the lanes, such as a snapshot of the camera, to trace the lanes on
+  // The image behind the layout to trace the lanes on
   const backgroundImage = useBackgroundImage({
     store: backgroundImageStore,
     keyPrefix: 'layout',
@@ -43,6 +44,9 @@ export function useLayoutEditor(
     document: savedName,
   });
 
+  // The ratio lock of the selected element is an editing aid and not saved
+  const ratioLock = useRatioLock();
+
   return {
     selection,
     visibility,
@@ -50,5 +54,6 @@ export function useLayoutEditor(
     history,
     backgroundImage,
     guides,
+    ratioLock,
   };
 }

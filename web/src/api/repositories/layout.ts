@@ -1,23 +1,23 @@
 import { apiFetch } from '@/api/client/client';
-import type { LayoutResponse, LayoutSaveRequest } from '@/api/types/layout';
+import type { LayoutDetailResponse, LayoutResponse, LayoutSaveRequest } from '@/api/types/layout';
 
 export const layoutRepository = {
-  /** Returns the names of every layout. */
-  async list(): Promise<string[]> {
+  /** Returns every layout with its reference resolution, sorted by name. */
+  async list(): Promise<LayoutResponse[]> {
     return apiFetch('/layouts', {
       method: 'GET',
     });
   },
 
-  /** Returns the layout with the given name. */
-  async get(name: string): Promise<LayoutResponse> {
+  /** Returns the layout with the given name with its lanes and elements. */
+  async get(name: string): Promise<LayoutDetailResponse> {
     return apiFetch(`/layouts/${encodeURIComponent(name)}`, {
       method: 'GET',
     });
   },
 
   /** Creates or replaces the layout with the given name. */
-  async save(name: string, payload: LayoutSaveRequest): Promise<LayoutResponse> {
+  async save(name: string, payload: LayoutSaveRequest): Promise<LayoutDetailResponse> {
     return apiFetch(`/layouts/${encodeURIComponent(name)}`, {
       method: 'PUT',
       body: payload,

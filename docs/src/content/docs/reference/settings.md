@@ -111,7 +111,8 @@ the `local` driver stores its files in the first writable of these directories:
 | Windows | `%ProgramData%\swim-timer`                | `%LOCALAPPDATA%\swim-timer`                                         |
 | macOS   | `/Library/Application Support/swim-timer` | `~/Library/Application Support/swim-timer`                          |
 
-The storage contains the layouts in `layouts/`, the meet files in `meet/`, and the recordings in `recordings/`.
+The storage contains the layouts in `layouts/`, their uploaded fonts in `fonts/` and images in `assets/`,
+the meet files in `meet/`, and the recordings in `recordings/`.
 
 ## Theme
 

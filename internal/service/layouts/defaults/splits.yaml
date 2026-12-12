@@ -1,0 +1,50 @@
+name: Splits
+description: null
+frame:
+  width: 1920
+  height: 1080
+background:
+  enabled: false
+  color: '#000000'
+  opacity: 1
+palette:
+  primary: '#155dfd'
+  accent: '#ffba02'
+  text: '#ffffff'
+  ink: '#0f172b'
+  surface: '#0f172af2'
+  row: '#1e3a8ab3'
+format:
+  minutes: auto
+  decimals: 2
+  decimalSeparator: point
+  name: full
+lanes: []
+elements:
+  - id: splits
+    kind: splits
+    name: ""
+    x: 0.05
+    y: 0.05
+    w: 0.323958
+    h: 0.348148
+    locked: false
+    visibility:
+      show: heat
+      animation: none
+    splits:
+      style:
+        font: system:Barlow-ExtraBold
+        textSize: 60
+        textCase: upper
+        colors:
+          primary: ""
+          accent: ""
+          text: ""
+          ink: ""
+          surface: ""
+          row: ""
+        cornerRadius: 0
+      rows: 8
+      gap: 20
+      durationS: 7
