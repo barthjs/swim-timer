@@ -1040,6 +1040,16 @@
     "resetAll": "Reset filters and search",
     "resetFilters": "Reset filters",
     "resizeColumn": "Resize column {label}",
+    "savedFilters": {
+      "title": "Saved filters",
+      "empty": "No saved filters yet.",
+      "save": "Save current filters",
+      "saveTitle": "Save filters",
+      "remove": "Delete saved filter {name}",
+      "replaceTitle": "Replace saved filter?",
+      "replaceHint": "Filters are already saved as “{name}”.",
+      "replace": "Replace"
+    },
     "rowActions": "Actions",
     "selectAll": "Select all",
     "selectRow": "Select row"

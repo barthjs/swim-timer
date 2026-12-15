@@ -1040,6 +1040,16 @@
     "resetAll": "Filter und Suche zurücksetzen",
     "resetFilters": "Filter zurücksetzen",
     "resizeColumn": "Breite der Spalte {label} ändern",
+    "savedFilters": {
+      "title": "Gespeicherte Filter",
+      "empty": "Noch keine Filter gespeichert.",
+      "save": "Aktuelle Filter speichern",
+      "saveTitle": "Filter speichern",
+      "remove": "Gespeicherten Filter {name} löschen",
+      "replaceTitle": "Gespeicherten Filter ersetzen?",
+      "replaceHint": "Unter „{name}“ sind schon Filter gespeichert.",
+      "replace": "Ersetzen"
+    },
     "rowActions": "Aktionen",
     "selectAll": "Alle auswählen",
     "selectRow": "Zeile auswählen"

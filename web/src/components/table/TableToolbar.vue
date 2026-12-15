@@ -3,6 +3,7 @@ import { computed, useSlots, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import TableQuickFilters from '@/components/table/TableQuickFilters.vue';
+import TableSavedFilters from '@/components/table/TableSavedFilters.vue';
 import TableSearchInput from '@/components/table/TableSearchInput.vue';
 import { useSearchShortcut } from '@/composables/ui/useSearchShortcut';
 import { useStoredState } from '@/composables/ui/useStoredState';
@@ -12,10 +13,12 @@ import {
   type TableFilterValues,
   type TableQuickFilter,
 } from '@/lib/table/quickFilters';
+import type { TableSavedFilterTarget } from '@/lib/table/savedFilters';
 
 // The toolbar above a list with an optional title (#leading), the quick filters, the search, the filters,
 // and the actions of the list. The filter grid keeps its open state per list in the browser,
 // and while it is collapsed the set filters show as pills, except those the active quick filter already shows.
+// A list with filters, a storage key, and saved filters keeps named queries next to the filter button.
 const props = withDefaults(
   defineProps<{
     placeholder?: string;
@@ -27,8 +30,10 @@ const props = withDefaults(
     filters?: Partial<TFilters>;
     // Whether a search or a filter is set, which enables the reset button
     canReset?: boolean;
-    // Keeps whether the filters are open in the browser, per list
+    // Keeps whether the filters are open and the saved filters in the browser, per list
     storageKey?: string;
+    // The query of the list, which enables the saved filters
+    savedFilters?: TableSavedFilterTarget;
     loading?: boolean;
     // Shows a reload button
     onReload?: () => void;
@@ -41,6 +46,7 @@ const props = withDefaults(
     filters: () => ({}),
     canReset: false,
     storageKey: undefined,
+    savedFilters: undefined,
     loading: false,
     onReload: undefined,
   },
@@ -154,6 +160,12 @@ function toggleFilters() {
               <UBadge :label="String(filterCount)" size="sm" class="rounded-full" />
             </template>
           </UButton>
+
+          <TableSavedFilters
+            v-if="hasFilters && storageKey && savedFilters"
+            :storage-key="`table.${storageKey}.savedFilters`"
+            :target="savedFilters"
+          />
 
           <UTooltip :text="t('table.resetAll')">
             <UButton
