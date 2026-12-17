@@ -12,6 +12,7 @@ import (
 	"github.com/barthjs/swim-timer/internal/config"
 	"github.com/barthjs/swim-timer/internal/media"
 	"github.com/barthjs/swim-timer/internal/recording"
+	"github.com/barthjs/swim-timer/internal/server"
 	"github.com/barthjs/swim-timer/internal/service"
 	"github.com/barthjs/swim-timer/internal/webhook"
 )
@@ -152,6 +153,34 @@ func TestSimulatorOptions(t *testing.T) {
 			Event:      cfg.SimulateEvent,
 			PoolLength: cfg.PoolLength,
 			ReplayPath: cfg.ReplayPath,
+		}, got)
+	})
+}
+
+func TestServerOptions(t *testing.T) {
+	t.Parallel()
+
+	t.Run("maps the server settings", func(t *testing.T) {
+		t.Parallel()
+
+		f := apitest.Faker(t)
+		cfg := config.ServerConfig{
+			Host:        f.IPv4Address(),
+			Port:        f.IntRange(1024, 65535),
+			SSLEnabled:  true,
+			SSLCertFile: f.LetterN(8) + ".pem",
+			SSLKeyFile:  f.LetterN(8) + ".pem",
+		}
+
+		got := serverOptions(cfg)
+
+		assert.Equal(t, server.Options{
+			Host:        cfg.Host,
+			Port:        cfg.Port,
+			SSLEnabled:  true,
+			SSLCertFile: cfg.SSLCertFile,
+			SSLKeyFile:  cfg.SSLKeyFile,
+			AppName:     config.AppName,
 		}, got)
 	})
 }

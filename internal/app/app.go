@@ -11,12 +11,13 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"os"
 	"slices"
 	"sync"
 	"time"
 
-	"github.com/alexedwards/scs/v2"
 	"github.com/rs/zerolog"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/barthjs/swim-timer/internal/api"
 	"github.com/barthjs/swim-timer/internal/config"
@@ -25,10 +26,11 @@ import (
 	"github.com/barthjs/swim-timer/internal/health"
 	"github.com/barthjs/swim-timer/internal/media"
 	"github.com/barthjs/swim-timer/internal/omega"
-	"github.com/barthjs/swim-timer/internal/ratelimiter"
+	"github.com/barthjs/swim-timer/internal/scheduler"
+	"github.com/barthjs/swim-timer/internal/sdnotify"
 	"github.com/barthjs/swim-timer/internal/serial"
+	"github.com/barthjs/swim-timer/internal/server"
 	"github.com/barthjs/swim-timer/internal/service"
-	"github.com/barthjs/swim-timer/internal/session"
 	"github.com/barthjs/swim-timer/internal/store"
 	"github.com/barthjs/swim-timer/internal/webhook"
 	"github.com/barthjs/swim-timer/internal/ws"
@@ -51,6 +53,10 @@ type Deps struct {
 	ConfigFilePath string
 	// ConfigSources reports by JSON path where each setting was loaded from, see structconf.PathSources.
 	ConfigSources map[string]structconf.Source
+	// NoServer runs the application without its HTTP server, for a caller that serves the handler itself.
+	NoServer bool
+	// Notifier replaces the notifier of systemd that New builds from the environment.
+	Notifier *sdnotify.Notifier
 	// OnUpdated runs once a newer release is installed, to restart into it.
 	OnUpdated func()
 	// Version is reported by the health endpoints and the public metadata.
@@ -72,30 +78,31 @@ type Deps struct {
 
 // App is the assembled application.
 type App struct {
-	logger  zerolog.Logger
 	handler http.Handler
+	// server serves the application, nil for a caller that serves the handler itself.
+	server *server.Server
+	// local runs the cleanups of the stores in the memory of the process.
+	local *scheduler.Runner
+	// notifier reports the start, the stop, and the liveness of the process to systemd.
+	notifier *sdnotify.Notifier
 
-	hub         *ws.Hub
-	timing      *service.TimingService
-	webhooks    *service.WebhookService
-	rateLimiter ratelimiter.Limiter
-	session     *scs.SessionManager
+	hub      *ws.Hub
+	timing   *service.TimingService
+	webhooks *service.WebhookService
 
 	// simulate replays simulated frames into the virtual port, nil without the simulator.
 	simulate func(ctx context.Context)
-	// background tracks the work Start runs and the work requests start, so Close can wait for it to finish.
-	background sync.WaitGroup
+	// requests tracks the work the requests start in the background, so Run waits for it before it returns.
+	requests sync.WaitGroup
 	// closers release what New opened, in the order New opened it.
 	closers   []io.Closer
 	closeOnce sync.Once
 }
 
-// New assembles the application and loads its data without starting background work, see Start,
+// New assembles the application and loads its data without starting background work, see Run,
 // and closes what it opened when it fails.
 func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Deps) (_ *App, err error) {
-	a := &App{
-		logger: logger,
-	}
+	a := &App{}
 	defer func() {
 		if err != nil {
 			_ = a.Close()
@@ -106,8 +113,12 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 	if err != nil {
 		return nil, err
 	}
-	a.rateLimiter = in.RateLimiter
-	a.session = in.Session
+	a.local = scheduler.New(logger)
+	a.local.Add(memoryTasks(in)...)
+	a.notifier = deps.Notifier
+	if a.notifier == nil {
+		a.notifier = sdnotify.New(logger, sdnotify.OptionsFromEnv(os.Getenv, os.Getpid()))
+	}
 
 	bundledFonts := deps.BundledFonts
 	if bundledFonts == nil {
@@ -144,8 +155,8 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 	// The hub asks the timing service for the snapshot a newly connected client receives,
 	// while the timing service broadcasts through the hub, so the snapshot is resolved lazily.
 	// Clients can only connect once the application runs, after the timing service is assigned.
-	var server *api.API
-	a.hub = ws.New(logger, func() ([][]byte, error) { return realtimeSnapshot(deps.Version, server, checker, timing) })
+	var routes *api.API
+	a.hub = ws.New(logger, func() ([][]byte, error) { return realtimeSnapshot(deps.Version, routes, checker, timing) })
 	// Without the timing device, the overlays, the editor, and the meet overview keep working,
 	// so a missing device degrades the application instead of making it unavailable.
 	checker = health.NewChecker(deps.Version, nil,
@@ -179,10 +190,10 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 		return nil, fmt.Errorf("seeding default layouts: %w", err)
 	}
 
-	server = api.New(ctx, api.Deps{
+	routes = api.New(ctx, api.Deps{
 		Options: apiOptions(cfg),
 		Logger:  logger,
-		WG:      &a.background,
+		WG:      &a.requests,
 
 		Health:      checker,
 		Hub:         a.hub,
@@ -207,10 +218,13 @@ func New(ctx context.Context, logger zerolog.Logger, cfg config.Config, deps Dep
 		UpdateService:      service.NewUpdateService(logger, in.Updater, deps.OnUpdated),
 		WebhookService:     a.webhooks,
 	})
-	a.handler = server.Routes()
+	a.handler = routes.Routes()
 	// The snapshot of a new client sends the states the checker found last, so it finds them once now
 	checker.Refresh()
 
+	if !deps.NoServer {
+		a.server = server.New(logger, serverOptions(cfg.Server), a.handler)
+	}
 	return a, nil
 }
 
@@ -219,27 +233,61 @@ func (a *App) Handler() http.Handler {
 	return a.handler
 }
 
-// Start runs the background work until ctx is canceled.
-func (a *App) Start(ctx context.Context) {
-	a.background.Go(func() { a.hub.Run(ctx) })
-	a.background.Go(func() { a.timing.Run(ctx) })
-	a.background.Go(func() { a.webhooks.Run(ctx) })
-	if a.simulate != nil {
-		a.background.Go(func() { a.simulate(ctx) })
+// URL returns the address the server serves the application at, empty without a server.
+func (a *App) URL() string {
+	if a.server == nil {
+		return ""
 	}
-	if limiter, ok := a.rateLimiter.(ratelimiter.Prunable); ok {
-		a.background.Go(func() { runCleanup(ctx, a.logger, "ratelimit", rateLimitCleanupInterval, limiter) })
-	}
-	if prunable, ok := a.session.Store.(session.Prunable); ok {
-		a.background.Go(func() { runCleanup(ctx, a.logger, "session", sessionCleanupInterval, prunable) })
-	}
+	return a.server.URL()
 }
 
-// Close waits for the background work to end, the work of Start and the work requests started,
-// and releases what New opened. Cancel the context passed to Start first, otherwise Close blocks.
-func (a *App) Close() error {
-	a.background.Wait()
+// Run serves the HTTP server and runs the background work until ctx is canceled or one of them fails.
+// It tells systemd that the process is ready once every part runs and the server accepts connections, see sdnotify.
+// It returns once all of them and the work the requests started ended, with the first error.
+// Close releases what New opened afterward.
+func (a *App) Run(ctx context.Context) error {
+	g, ctx := errgroup.WithContext(ctx)
+	start := func(run func(ctx context.Context) error) {
+		g.Go(func() error { return run(ctx) })
+	}
+	if a.server != nil {
+		start(a.server.Run)
+	}
+	start(a.hub.Run)
+	start(func(ctx context.Context) error {
+		a.timing.Run(ctx)
+		return nil
+	})
+	start(func(ctx context.Context) error {
+		a.webhooks.Run(ctx)
+		return nil
+	})
+	if a.simulate != nil {
+		start(func(ctx context.Context) error {
+			a.simulate(ctx)
+			return nil
+		})
+	}
+	start(a.local.Run)
+	start(a.notifier.Run)
+	// systemd may start the units that depend on this one once every part runs and the server accepts connections
+	if a.server != nil {
+		select {
+		case <-a.server.Listening():
+		case <-ctx.Done():
+		}
+	}
+	if ctx.Err() == nil {
+		a.notifier.Ready()
+	}
 
+	err := g.Wait()
+	a.requests.Wait()
+	return err
+}
+
+// Close releases what New opened, once Run returned.
+func (a *App) Close() error {
 	var errs []error
 	a.closeOnce.Do(func() {
 		for _, closer := range a.closers {
@@ -343,10 +391,10 @@ func toRecordBreakResponses(breaks []domain.RecordBreak) []api.RecordBreakRespon
 
 // realtimeSnapshot returns the messages a newly connected client receives: the greeting with the version
 // and the settings of the application, the state of its dependencies, and the live heat.
-func realtimeSnapshot(version string, server *api.API, checker *health.Checker, timing *service.TimingService) ([][]byte, error) {
+func realtimeSnapshot(version string, routes *api.API, checker *health.Checker, timing *service.TimingService) ([][]byte, error) {
 	hello, err := json.Marshal(domain.NewMessage(domain.MessageHello, domain.Hello{
 		Version: version,
-		Meta:    server.MetaRevision(),
+		Meta:    routes.MetaRevision(),
 	}))
 	if err != nil {
 		return nil, err

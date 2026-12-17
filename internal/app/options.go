@@ -10,6 +10,7 @@ import (
 	"github.com/barthjs/swim-timer/internal/i18n"
 	"github.com/barthjs/swim-timer/internal/media"
 	"github.com/barthjs/swim-timer/internal/recording"
+	"github.com/barthjs/swim-timer/internal/server"
 	"github.com/barthjs/swim-timer/internal/service"
 	"github.com/barthjs/swim-timer/internal/webhook"
 )
@@ -78,6 +79,18 @@ func simulatorOptions(cfg config.TimingConfig) service.SimulatorOptions {
 		Event:      cfg.SimulateEvent,
 		PoolLength: cfg.PoolLength,
 		ReplayPath: cfg.ReplayPath,
+	}
+}
+
+// serverOptions maps the server settings of the configuration to the server options.
+func serverOptions(cfg config.ServerConfig) server.Options {
+	return server.Options{
+		Host:        cfg.Host,
+		Port:        cfg.Port,
+		SSLEnabled:  cfg.SSLEnabled,
+		SSLCertFile: cfg.SSLCertFile,
+		SSLKeyFile:  cfg.SSLKeyFile,
+		AppName:     config.AppName,
 	}
 }
 
